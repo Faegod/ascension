@@ -12,6 +12,21 @@ for (const mode of hintModes) {
     hintPrefs[mode] = saved!=='off'
   } catch {}
 }
+const hintUndoKey = hintsKey+'.undo'
+let previousHints = null
+try {
+  const snapshot = JSON.parse(localStorage.getItem(hintUndoKey))
+  if (hintModes.every(mode=>hintPrefs[mode] && typeof snapshot?.[mode]==='boolean') &&
+      hintModes.some(mode=>!snapshot[mode])) previousHints = snapshot
+} catch {}
+function rememberHints(snapshot) {
+  previousHints = snapshot
+  try {
+    if (snapshot) localStorage.setItem(hintUndoKey,JSON.stringify(snapshot))
+    else localStorage.removeItem(hintUndoKey)
+    return true
+  } catch { return false }
+}
 const all = selector => document.querySelectorAll(selector)
 const pad = n => String(n).padStart(2,'0')
 const num = n => n.toLocaleString('pt-BR')
@@ -108,6 +123,7 @@ function showRankScene(from, rank, mode='promotion') {
   }
   function renderToggle() {
     toggleHints.classList.toggle('enabled',hintModes.some(mode=>hintPrefs[mode]))
+    $('hint-undo').hidden = !previousHints
   }
   const options = $('hint-options')
   let resumeAfterOptions = false
@@ -123,6 +139,7 @@ function showRankScene(from, rank, mode='promotion') {
     const input = $('hint-'+mode)
     input.checked = hintPrefs[mode]
     input.onchange = () => {
+      if (previousHints) rememberHints(null)
       const saved = setHint(mode,input.checked)
       txt('hint-feedback',saved ? '' : 'Alteração válida só nesta sessão.')
       renderToggle()
@@ -139,11 +156,23 @@ function showRankScene(from, rank, mode='promotion') {
   $('hint-cancel').onclick = () => showConfirmation(false)
   $('hint-accept').onclick = () => {
     if (options.hidden || confirmation.hidden) return
+    const changed = hintModes.some(mode=>!hintPrefs[mode])
+    const stored = !changed || rememberHints({...hintPrefs})
     const saved = hintModes.map(mode=>setHint(mode,true))
     renderToggle()
     updateHints()
     showConfirmation(false)
-    txt('hint-feedback',saved.every(Boolean) ? 'Todas as dicas estão ativas.' : 'Dicas ativadas só nesta sessão.')
+    txt('hint-feedback',!saved.every(Boolean) ? 'Dicas ativadas só nesta sessão.' :
+      stored ? 'Todas as dicas estão ativas.' : 'Desfazer disponível só nesta sessão.')
+  }
+  $('hint-undo').onclick = () => {
+    if (!previousHints || options.hidden || !confirmation.hidden) return
+    const saved = hintModes.map(mode=>setHint(mode,previousHints[mode]))
+    rememberHints(null)
+    renderToggle()
+    updateHints()
+    $('hint-reset').focus()
+    txt('hint-feedback',saved.every(Boolean) ? 'Restauração desfeita.' : 'Restauração desfeita só nesta sessão.')
   }
   function closeOptions(restoreFocus=true) {
     if (options.hidden) return
