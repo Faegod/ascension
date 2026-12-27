@@ -82,7 +82,7 @@ function showRankScene(from, rank, mode='promotion') {
   txt('scene-exit',sequence?'Sair':'Pular')
   function resume() {
     scene.classList.remove('paused')
-    pause.textContent = 'Pausar'
+    pause.querySelector('span').textContent = 'Pausar'
     started = performance.now()
     rankTimer = setTimeout(()=>move(1),remaining)
   }
@@ -92,7 +92,7 @@ function showRankScene(from, rank, mode='promotion') {
     txt('scene-count',(index+1)+' / '+playlist.length)
     if (index===0 && document.activeElement===prev) pause.focus({preventScroll:true})
     prev.disabled = index===0
-    next.textContent = index===playlist.length-1?'Finalizar':'Próxima'
+    next.querySelector('span').textContent = index===playlist.length-1?'Finalizar':'Próxima'
     if (!scene.open) scene.showModal()
     // When navigating while paused, show the revealed portrait, not the black opening frame.
     const offset = paused ? 1900 : 0
@@ -114,10 +114,21 @@ function showRankScene(from, rank, mode='promotion') {
     clearTimeout(rankTimer)
     remaining = Math.max(0,remaining-(performance.now()-started))
     scene.classList.add('paused')
-    pause.textContent = 'Continuar'
+    pause.querySelector('span').textContent = 'Continuar'
   }
+  // Keep Enter, Tab and Escape native to the buttons and modal dialog.
+  scene.onkeydown = sequence ? event => {
+    if (!scene.open || event.defaultPrevented || event.isComposing ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const control = event.key==='ArrowLeft' ? prev :
+      event.key==='ArrowRight' ? next : event.key===' ' ? pause : null
+    if (!control) return
+    event.preventDefault()
+    if (!event.repeat) control.click()
+  } : null
   scene.onclose = () => {
     if (scene.open) return
+    scene.onkeydown = null
     clearTimeout(rankTimer)
     art.replaceChildren()
     scene.classList.remove('paused')

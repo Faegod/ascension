@@ -193,10 +193,10 @@
 </div>
 <div id="sequence-controls" hidden>
 <span id="scene-count" role="status"></span>
-<button id="scene-prev" disabled>Anterior</button>
-<button id="scene-pause">Pausar</button>
-<button id="scene-next">Próxima</button>
+<button id="scene-prev" aria-keyshortcuts="ArrowLeft" disabled>Anterior<kbd aria-hidden="true">←</kbd></button>
+<button id="scene-pause" aria-keyshortcuts="Space"><span>Pausar</span><kbd aria-hidden="true">Espaço</kbd></button>
+<button id="scene-next" aria-keyshortcuts="ArrowRight"><span>Próxima</span><kbd aria-hidden="true">→</kbd></button>
 </div>
-<button class="x" autofocus><span id="scene-exit">Pular</span> <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+<button class="x" autofocus aria-keyshortcuts="Escape"><span id="scene-exit">Pular</span><kbd aria-hidden="true">Esc</kbd><svg aria-hidden="true"><use href="#arrow"/></svg></button>
 </dialog>
 </body></html>

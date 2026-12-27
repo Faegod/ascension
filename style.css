@@ -198,6 +198,12 @@ dialog .x{position:absolute;top:8px;right:8px}
 #sequence-controls button:enabled:hover{color:var(--ice)}
 #sequence-controls button:disabled{color:var(--muted);opacity:.65;cursor:default}
 #scene-pause{min-width:5em}
+#rank-up kbd{display:none}
+@media(min-width:720px) and (hover:hover){
+ #sequence-controls:not([hidden]) kbd,#sequence-controls:not([hidden])+.x kbd{display:inline-block;font:650 .78rem/1.6 Manrope,sans-serif;color:var(--ice);min-width:1.8em;padding:0 .45em;border:1px solid var(--edge);border-bottom-width:2px;border-radius:4px;background:#101a2b}
+ #sequence-controls:not([hidden])+.x svg{display:none}
+ #scene-pause span{min-width:5em}
+}
 @media(max-width:420px){
  #sequence-controls{left:2%;right:64px;justify-content:space-between;gap:4px;flex-wrap:wrap;padding:0 8px;font-size:.78rem}
  #rank-up #sequence-controls:not([hidden])+.x{right:2%;padding:0 8px;min-width:44px}
