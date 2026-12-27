@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07090f">
+<meta name="description" content="Uma jornada de 180 dias de estudo para Agente de Tecnologia do Banco do Brasil. Planeje a leitura, pratique e acompanhe sua evolução.">
+<title>ASCENSION · Jornada de estudos</title>
+<link rel="icon" href="emblem.svg">
+<link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body id="inicio">
+<svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+<symbol id="sword" viewBox="0 0 24 24"><path d="m4 20 5.5-5.5M5 12l7 7M8 14 17 4l4-1-1 4-10 9M3 19l2 2"/></symbol>
+<symbol id="map" viewBox="0 0 24 24"><path d="m2 5 6-2 8 3 6-2v15l-6 2-8-3-6 2zM8 3v15m8-12v15"/></symbol>
+<symbol id="crest" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 6-8 11-8-5-8-11V5zM12 7l2.6 4-2.6 4-2.6-4z"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6C10 4 6 3.5 2 4v15q6-1 10 1.5Q16 18 22 19V4q-6-1-10 2zm0 0v14"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="m5 19 14-14M6 5h13v13"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.5 2"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zm0 5 10 5 10-5M2 17l10 5 10-5"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M3 10h11a6 6 0 0 1 0 12h-3M9 4l-6 6 6 6"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol id="save" viewBox="0 0 24 24"><path d="M4 18H3a2 2 0 0 1-2-2l3-11h16l3 11a2 2 0 0 1-2 2h-1M2 15h20M5 19h14M17 17h2"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="m12 0 2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"/></symbol>
+</svg>
+<a class="skip" href="#missao">Ir para a missão</a>
+<main>
+<section class="hero" aria-label="Jornada atual">
+<div class="art" id="art"></div>
+<header class="frame">
+<a class="brand" href="#inicio" data-today><img src="emblem.svg" width="44" height="44" alt="">ASCENSION</a>
+<nav aria-label="Jornada">
+<a href="#inicio" data-today aria-current="location"><svg><use href="#sword"/></svg>Missão</a>
+<a href="#mapa"><svg><use href="#map"/></svg>Mapa</a>
+<button data-open="evolution"><svg><use href="#crest"/></svg>Evolução</button>
+</nav>
+<button class="stats" data-open="backup" aria-label="Progresso e backup"><span id="level"></span><i></i><span id="xp"></span><svg><use href="#save"/></svg></button>
+</header>
+<div class="frame scene">
+<div id="identity">
+<div class="rank"><span id="rank"></span></div>
+<div id="name" lang="en"></div>
+</div>
+<div id="missao" tabindex="-1">
+<div id="dayline" class="caption"></div>
+<h1 id="title">Carregando missão…</h1>
+<noscript>Ative o JavaScript para ver sua jornada.</noscript>
+<div class="meta">
+<span><svg><use href="#layers"/></svg><span id="subject"></span></span>
+<span><svg><use href="#clock"/></svg><span id="time"></span></span>
+</div>
+<p id="intro"></p>
+<div class="actions">
+<a class="btn light" id="read" target="_blank" rel="noopener noreferrer" hidden><svg><use href="#book"/></svg>Abrir material<span id="en" hidden>EN</span><svg class="external"><use href="#up"/></svg></a>
+<button class="btn" id="finish" hidden></button>
+</div>
+<div class="more">
+<button id="guide" aria-expanded="false" aria-controls="steps" hidden><svg><use href="#list"/></svg>Passos e apoio<svg class="down"><use href="#arrow"/></svg></button>
+<a href="#inicio" data-today id="today" hidden>Voltar para hoje</a>
+</div>
+<section id="steps" aria-label="Passos da missão" hidden></section>
+<p id="notice" role="alert" hidden></p>
+</div>
+</div>
+<div class="frame trail" hidden>
+<div class="trail-head">
+<div class="chapter"><span id="chapter" class="caption"></span><span id="chapterName"></span></div>
+<div class="score"><span id="total"></span><strong id="percent"></strong></div>
+</div>
+<div id="meter" role="progressbar" aria-valuemin="0" aria-valuemax="155" aria-label="Missões concluídas"><div id="fill"></div><span id="ticks"></span><img alt="" width="25" height="25" src="emblem.svg"></div>
+<div class="trail-foot"><span id="last"></span><a href="#mapa">Mapa da jornada <svg><use href="#arrow"/></svg></a><span id="next"></span></div>
+</div>
+</section>
+<section class="frame atlas" id="mapa" aria-labelledby="map-title">
+<div class="cape"><div><div class="caption">180 dias · 9 capítulos</div><h2 id="map-title">Mapa da jornada</h2></div>
+<a data-today href="#inicio"><svg><use href="#back"/></svg>Voltar para hoje</a></div>
+<div id="weeks"></div>
+</section>
+</main>
+<footer class="frame">
+<p lang="en">Potential is where you begin. Consistency is how you ascend.</p>
+<div class="tools"><button data-export>Exportar progresso</button><button data-import>Importar progresso</button></div>
+<p>Seu progresso fica neste navegador. Exporte para continuar em outro aparelho.</p>
+<a href="https://www.bb.com.br/docs/portal/dipes/EditalSelExtern2022001.pdf#page=33" target="_blank" rel="noopener noreferrer">Preparação pré-edital · BB 2022/001 · Agente de Tecnologia <svg><use href="#up"/></svg></a>
+</footer>
+<div class="toast" hidden><span role="status" id="message"></span><button id="undo">Desfazer</button><button aria-label="Dispensar" class="x"><svg><use href="#close"/></svg></button></div>
+<dialog id="evolution" aria-labelledby="ev-heading">
+<button class="x" aria-label="Fechar"><svg><use href="#close"/></svg></button>
+<div class="caption">Evolução</div>
+<h2 id="ev-heading">Sua ascensão</h2>
+<p id="cycle"></p><ol id="ranks"></ol>
+<p>Cada missão vale 100 XP. Um bloco da prova vale 150 XP. Complete um capítulo para ganhar mais 300 XP. A cada 500 XP você sobe de nível.</p>
+<p>Só as 155 missões contam para o rank. Descansos e ausências não tiram pontos.</p>
+</dialog>
+<dialog id="backup" aria-labelledby="save-heading">
+<button class="x" aria-label="Fechar"><svg><use href="#close"/></svg></button>
+<div class="caption">Progresso</div><h2 id="save-heading">Salvar e recuperar</h2>
+<p id="saved"></p><p>O progresso é local. Para trocar de aparelho ou navegador, exporte o arquivo JSON e importe no destino.</p>
+<div class="tools"><button class="btn light" data-export>Exportar</button><button class="btn" data-import>Importar</button></div>
+</dialog>
+<input type="file" accept=".json,application/json" id="file" aria-label="Arquivo de progresso" hidden>
+<dialog id="recover" aria-labelledby="load-heading">
+<button class="x" aria-label="Fechar"><svg><use href="#close"/></svg></button>
+<div class="caption">Importar progresso</div><h2 id="load-heading"></h2>
+<p id="summary"></p>
+<div class="tools"><button id="merge" class="btn light">Mesclar</button><button class="btn" id="replace">Substituir</button><button id="cancel">Cancelar</button></div>
+</dialog>
+</body></html>

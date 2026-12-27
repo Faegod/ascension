@@ -1,0 +1,352 @@
+import {KEY, LIMIT, journey, serialize} from './progress.js'
+
+const $ = id => document.getElementById(id)
+const all = selector => document.querySelectorAll(selector)
+const pad = n => String(n).padStart(2,'0')
+const num = n => n.toLocaleString('pt-BR')
+const roman = ['I','II','III','IV','V','VI','VII','VIII','IX']
+const icon = name => '<svg aria-hidden="true"><use href="#'+name+'"/></svg>'
+const manifest = new URL('assets/character/manifest.json',import.meta.url)
+const toast = document.querySelector('.toast')
+const txt = (id,value) => { $(id).textContent = value }
+const duration = minutes => minutes + ' min'
+const byId = id => days.find(d => d.id === id)
+const escape = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+let days, ranks, track, done = new Set(), state, shown, toastTimer, lastAction, lastChange = -Infinity
+let unavailable = false
+const load = async url => {
+  const response = await fetch(url)
+  if (!response.ok) throw Error()
+  return response.json()
+}
+function warning(message) {
+  $('notice').hidden = false
+  txt('notice', message)
+}
+function inform(message, undo=false) {
+  clearTimeout(toastTimer)
+  txt('message',message)
+  toast.hidden = false
+  $('undo').hidden = !undo
+  toastTimer = setTimeout(() => {
+    if (!toast.matches(':focus-within')) toast.hidden = true
+  }, 6000)
+}
+function showArt(rank) {
+  const box = $('art')
+  if (box.dataset.id === rank.id) return
+  box.dataset.id = rank.id
+  const picture = document.createElement('picture')
+  const source = document.createElement('source')
+  source.media = '(max-width: 760px), (max-aspect-ratio: 9/10)'
+  source.srcset = new URL(rank.mobileImage,manifest).href
+  const img = document.createElement('img')
+  img.alt = rank.altText
+  img.fetchPriority = 'high'
+  picture.append(source,img)
+  img.onload = () => {
+    if (box.dataset.id !== rank.id) return picture.remove()
+    picture.classList.add('lit')
+    for (const old of box.children) {
+      if (old !== picture && old.classList.contains('lit')) {
+        setTimeout(() => old.remove(),700)
+      }
+    }
+  }
+  img.onerror = () => {
+    if (box.dataset.id === rank.id) {
+      box.replaceChildren()
+      box.dataset.id = ''
+      warning('A arte não carregou. Você pode estudar normalmente ou recarregar a página.')
+    }
+  }
+  box.append(picture)
+  img.src = new URL(rank.desktopImage,manifest).href
+  document.body.dataset.rank = rank.rank
+}
+function progress() {
+  const {count, current, rank, percent, cycle, xp, level} = state
+  const active = current || days.at(-1)
+  showArt(rank)
+  txt('rank','Rank ' + rank.rank)
+  txt('name',rank.title)
+  txt('level','Nível ' + pad(level))
+  txt('xp',num(xp) + ' XP')
+  document.querySelector('.stats').setAttribute('aria-label','Nível '+pad(level)+' '+num(xp)+' XP · Progresso e backup')
+  txt('ev-heading','Nível ' + pad(level)+' · '+num(xp)+' XP')
+  txt('chapter','Capítulo ' + roman[active.chapter-1])
+  txt('chapterName',active.chapterName)
+  txt('total',count + ' / 155 missões')
+  txt('percent',percent + '%')
+  $('meter').setAttribute('aria-valuenow',count)
+  $('meter').style.setProperty('--pct',count*100/155+'%')
+  $('ticks').innerHTML = ranks.slice(1,-1).map(r => '<i class="'+(count*100 >= r.requiredProgress*155?'hit':'')+'" style="left:'+r.requiredProgress+'%"></i>').join('')
+  const next = ranks[ranks.indexOf(rank)+1]
+  txt('next',next ? 'Próximo rank · ' + next.rank : 'Rank máximo')
+  const last = byId([...done].at(-1))
+  $('last').innerHTML = last ? '<button id="revert">'+icon('back')+'Desfazer dia '+pad(last.day)+'</button>' : 'Progresso geral'
+  if (last) $('revert').onclick = () => toggle(last)
+  document.querySelector('.trail').hidden = false
+  txt('saved',count+' de 155 missões concluídas · '+num(xp)+' XP')
+  const title = cycle === 12 ? ' · Título conquistado — Desbravador' : ''
+  txt('cycle','Ciclo inicial · '+cycle+' de 12 missões'+title)
+  $('ranks').innerHTML = ranks.map(r => '<li class="'+(rank===r?'here':'')+'"><b>'+r.rank+'</b> <span lang="en">'+r.title+'</span> '+(rank===r?'Atual':r.requiredProgress+'%')+'</li>').join('')
+}
+function renderSteps(d) {
+  const steps = d.steps.map(([minutes,text]) => '<li><b>'+duration(minutes)+'</b><span>'+escape(text)+'</span></li>').join('')
+  const links = d.links.map(({url,label,section,en},i) =>
+    '<a target="_blank" rel="noopener noreferrer" href="'+escape(url)+'"><span><b>'+(i?'':'Principal · ')+escape(label)+(en?' · EN':'')+'</b>'+escape(section)+'</span>'+icon('up')+'</a>').join('')
+  const pause = d.minutes >= 90 ? '<small>Se quiser, faça uma pausa antes da revisão final.</small>' : ''
+  $('steps').innerHTML = '<ol>'+steps+'</ol>'+pause+'<h2>Materiais de estudo</h2>'+links
+  $('intro').innerHTML = '<b>Se tiver 10 min</b> '+escape(d.short)
+}
+function mission(d) {
+  shown = d
+  const complete = done.has(d?.id)
+  const preview = state.current !== d
+  const final = !d
+  const rest = d && !d.minutes
+  const available = d?.minutes > 0
+  $('steps').hidden = true
+  $('guide').setAttribute('aria-expanded','false')
+  $('guide').hidden = $('read').hidden = !available
+  $('finish').hidden = final || rest
+  $('today').hidden = !preview || final
+  txt('today',state.current?'Voltar para hoje':'Voltar à conquista')
+  document.querySelector('.meta').hidden = !available
+  txt('title', final ? 'Jornada concluída' : d.title)
+  $('title').classList.toggle('long',$('title').textContent.length>23)
+  $('dayline').innerHTML = '<i></i>' + (final ? '155 missões · 100%' : 'Dia '+pad(d.day)+' <span>/ 180</span>' + (complete?' · Concluída':preview?' · Consulta':''))
+  if (final || rest) {
+    txt('intro',final?'Você completou os nove capítulos e alcançou o Rank Monarca. Releia qualquer missão pelo mapa.':'Uma pausa no percurso. Retome quando quiser, sem perder seu progresso.')
+    return
+  }
+  txt('subject',d.subject)
+  txt('time',duration(d.minutes))
+  txt('intro',d.intro || d.steps[0][1])
+  $('read').href = d.links[0].url
+  $('read').title = d.links[0].label + ' · '+d.links[0].section
+  $('en').hidden = !d.links[0].en
+  $('finish').innerHTML = complete ? icon('back')+'Desfazer missão' : icon('check')+'Concluir missão'
+}
+function weekItems(part) {
+  return part.map(d => {
+    const current = d === state.current
+    const complete = done.has(d.id)
+    const kind = current?'current':complete?'complete':d.minutes?'':'rest'
+    const status = current?'Atual':complete?'Concluída':d.minutes?duration(d.minutes):'Pausa'
+    return '<li class="'+kind+'"><a href="#inicio" data-day="'+d.day+'"><i>'+(complete?icon('check'):'')+'</i><span>Dia '+pad(d.day)+'</span><strong>'+escape(d.title)+'</strong><small>'+status+'</small></a></li>'
+  }).join('')
+}
+function atlas() {
+  const box = $('weeks')
+  const open = new Set([...box.querySelectorAll('details[open]')].map(el => el.id))
+  const active = state.current || days.at(-1)
+  box.replaceChildren()
+  for (let i=0;i<26;i++) {
+    const part = days.slice(i*7,i*7+7)
+    const start = part[0]
+    if (start.chapter !== days[i*7-1]?.chapter) {
+      const h = document.createElement('h3')
+      h.innerHTML = '<span>'+roman[start.chapter-1]+'</span>'+escape(start.chapterName)
+      box.append(h)
+    }
+    const week = document.createElement('details')
+    week.id = 'semana-'+(i+1)
+    const count = part.filter(d => done.has(d.id)).length
+    const total = part.filter(d => d.minutes).length
+    week.innerHTML = '<summary><span>Semana '+pad(i+1)+'</span><b>'+escape(start.week)+'</b><small>'+count+' / '+total+'</small>'+icon('arrow')+'</summary><ol></ol>'
+    const fill = () => week.lastChild.innerHTML = week.open ? weekItems(part) : ''
+    week.open = part.includes(active) || open.has(week.id)
+    fill()
+    week.ontoggle = fill
+    box.append(week)
+    if (i === 1) {
+      const note = document.createElement('p')
+      note.textContent = $('cycle').textContent
+      box.append(note)
+    }
+  }
+}
+function toTop(saveMap = false) {
+  if (location.hash) {
+    const method = saveMap && location.hash === '#mapa' ? 'pushState' : 'replaceState'
+    history[method](null, '', location.pathname)
+  }
+  $('missao').focus({preventScroll:true})
+  window.scrollTo({top:0,behavior:'instant'})
+}
+function update(set) {
+  done = set
+  try {
+    localStorage.setItem(KEY,serialize(done))
+    if (unavailable) {
+      unavailable = false
+      $('notice').hidden = true
+    }
+  } catch {
+    unavailable = true
+    warning('Não foi possível salvar neste navegador. Exporte seu progresso antes de sair.')
+  }
+  render()
+  toTop()
+}
+function render() {
+  state = track.measure(done)
+  progress()
+  mission(state.current)
+  atlas()
+}
+function toggle(d, action='revert') {
+  const now = performance.now()
+  if (!d?.minutes || (action === lastAction && now - lastChange < 650)) return
+  lastAction = action
+  lastChange = now
+  const before = state
+  const next = new Set(done)
+  const undo = next.delete(d.id)
+  if (!undo) next.add(d.id)
+  update(next)
+  const rest = days[d.day]?.minutes === 0 ? ' · Dia '+pad(d.day+1)+' de descanso' : ''
+  const promoted = state.rank !== before.rank ? ' · Rank '+state.rank.rank+' — '+state.rank.title : ''
+  const first = state.cycle === 12 && before.cycle < 12 ? ' · 12/12 · Desbravador' : ''
+  const earned = state.xp - before.xp
+  inform('Dia '+pad(d.day)+(undo?' desfeito':' concluído · +'+earned+' XP'+rest+promoted+first),!undo)
+  if (!undo && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    $('fill').animate([{boxShadow:'0 0 16px 3px var(--glow)'},{boxShadow:'none'}],700)
+  }
+}
+function transfer() {
+  const dialog = $('recover')
+  let pending, confirm = false
+  const prompt = () => {
+    txt('load-heading',confirm?'Substituir progresso?':pending.size+' de 155 missões')
+    const total = new Set([...done,...pending]).size
+    txt('summary',confirm ?
+      'Você vai trocar o progresso atual pelo arquivo de '+pending.size+' missões. Isso pode remover conclusões.' :
+      'Você já concluiu '+done.size+'. Ao mesclar, ficará com '+total+' missões únicas.')
+    txt('replace',confirm?'Confirmar substituição':'Substituir')
+    $('merge').hidden = confirm
+    if (confirm) $('cancel').focus()
+  }
+  $('cancel').onclick = () => dialog.close()
+  window.addEventListener('storage',e => {
+    if (e.key !== KEY || !e.newValue) return
+    try {
+      const previous = shown
+      const browsing = previous && previous !== state.current
+      const stepsOpen = !$('steps').hidden
+      done = track.read(e.newValue)
+      render()
+      if (browsing) mission(previous)
+      if (stepsOpen && shown === previous) {
+        renderSteps(shown)
+        $('guide').setAttribute('aria-expanded','true')
+        $('steps').hidden = false
+      }
+      if (dialog.open) {
+        confirm = false
+        prompt()
+      }
+      inform('Progresso atualizado em outra aba.')
+    } catch {
+      warning('Dados inválidos em outra aba. Seu progresso nesta página foi mantido.')
+    }
+  })
+  all('[data-export]').forEach(el => el.onclick = () => {
+    const a = document.createElement('a')
+    a.download = 'ascension-progresso.json'
+    a.href = URL.createObjectURL(new Blob([serialize(done)],{type:'application/json'}))
+    document.body.append(a)
+    a.click()
+    a.remove()
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  })
+  all('[data-import]').forEach(el => el.onclick = () => $('file').click())
+  $('file').onchange = async e => {
+    const file = e.target.files[0]
+    if (!file) return
+    $('file').value = ''
+    $('backup').close()
+    try {
+      if (file.size>LIMIT) throw Error()
+      pending = track.read(await file.text())
+      confirm = false
+      prompt()
+      dialog.showModal()
+    } catch {
+      inform('Arquivo inválido. Seu progresso foi mantido.')
+    }
+  }
+  const apply = set => {
+    dialog.close()
+    update(set)
+    inform('Progresso importado · '+set.size+' de 155 missões')
+  }
+  $('merge').onclick = () => apply(new Set([...done,...pending]))
+  $('replace').onclick = () => {
+    if (confirm) return apply(pending)
+    confirm = true
+    prompt()
+  }
+}
+function bind() {
+  all('[data-today]').forEach(a => a.onclick = e => {
+    e.preventDefault()
+    mission(state.current)
+    toTop()
+  })
+  $('weeks').onclick = e => {
+    const target = e.target.closest('[data-day]')
+    if (!target) return
+    e.preventDefault()
+    mission(days[Number(target.dataset.day)-1])
+    toTop(true)
+  }
+  $('guide').onclick = () => {
+    const open = $('steps').hidden
+    if (open) {
+      toast.hidden = true
+      renderSteps(shown)
+    } else txt('intro',shown.steps[0][1])
+    $('guide').setAttribute('aria-expanded',open)
+    $('steps').hidden = !open
+    if (open) $('title').scrollIntoView({block:'start'})
+    else toTop()
+  }
+  $('finish').onclick = () => toggle(shown,'mission')
+  $('undo').onclick = () => toggle(byId([...done].at(-1)))
+  toast.querySelector('.x').onclick = () => toast.hidden = true
+  all('[data-open]').forEach(b => b.onclick = () => {
+    b.focus({preventScroll:true})
+    $(b.dataset.open).showModal()
+  })
+  all('dialog').forEach(el => {
+    el.querySelector('.x').onclick = () => el.close()
+    el.onclick = e => {
+      if (e.target !== el) return
+      const r = el.getBoundingClientRect()
+      if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) el.close()
+    }
+  })
+  transfer()
+}
+async function start() {
+  ;[days,ranks] = await Promise.all([load('./roadmap.json'),load(manifest)])
+  track = journey(days,ranks)
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (raw !== null) done = track.read(raw)
+  } catch {
+    unavailable = true
+    warning('Não foi possível recuperar os dados locais. Importe um arquivo ou exporte sua sessão antes de sair.')
+  }
+  render()
+  bind()
+  if (location.hash === '#mapa') $('mapa').scrollIntoView()
+}
+start().catch(() => {
+  txt('title','Falha ao carregar a jornada')
+  document.querySelector('.meta').hidden = true
+  $('intro').innerHTML = '<a href="./">Tentar novamente</a>'
+})

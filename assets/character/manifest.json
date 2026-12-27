@@ -1,0 +1,98 @@
+[
+  {
+    "id": "rank-e",
+    "rank": "E",
+    "title": "The Nameless",
+    "requiredProgress": 0,
+    "desktopImage": "./rank-e/rank-e-desktop.webp",
+    "mobileImage": "./rank-e/rank-e-mobile.webp",
+    "primaryColor": "#536078",
+    "secondaryColor": "#0B101A",
+    "description": "Entre as ruínas, o viajante sem nome procura uma passagem. As três peças do broche ainda são metal frio.",
+    "altText": "Sob a chuva, um homem de capuz e casaco gasto olha ao longe na escadaria de uma cidade em ruínas."
+  },
+  {
+    "id": "rank-d",
+    "rank": "D",
+    "title": "The Awakened",
+    "requiredProgress": 10,
+    "desktopImage": "./rank-d/rank-d-desktop.webp",
+    "mobileImage": "./rank-d/rank-d-mobile.webp",
+    "primaryColor": "#429DFF",
+    "secondaryColor": "#536078",
+    "description": "Na entrada da passagem, a primeira centelha azul desperta. Um ponto de luz surge no alto do broche.",
+    "altText": "Diante de uma passagem entre ruínas, o viajante de casaco remendado observa uma gota de luz azul sobre a mão enluvada."
+  },
+  {
+    "id": "rank-c",
+    "rank": "C",
+    "title": "The Hunter",
+    "requiredProgress": 25,
+    "desktopImage": "./rank-c/rank-c-desktop.webp",
+    "mobileImage": "./rank-c/rank-c-mobile.webp",
+    "primaryColor": "#429DFF",
+    "secondaryColor": "#174B9E",
+    "description": "O caçador ganha velocidade na cidade subterrânea. O azul do broche agora brilha também nos olhos.",
+    "altText": "De luvas e braçadeiras, o caçador corre pelos degraus molhados de uma cidade subterrânea entre arcos e cascatas."
+  },
+  {
+    "id": "rank-b",
+    "rank": "B",
+    "title": "The Vanguard",
+    "requiredProgress": 40,
+    "desktopImage": "./rank-b/rank-b-desktop.webp",
+    "mobileImage": "./rank-b/rank-b-mobile.webp",
+    "primaryColor": "#429DFF",
+    "secondaryColor": "#7CDEFF",
+    "description": "Às portas da fortaleza, o guerreiro mantém a posição. Fios de luz azul percorrem as bordas da armadura.",
+    "altText": "Diante da fortaleza, o guerreiro enfrenta a chuva de capa ao vento, com peitoral em V e uma ombreira à esquerda."
+  },
+  {
+    "id": "rank-a",
+    "rank": "A",
+    "title": "The Ascendant",
+    "requiredProgress": 60,
+    "desktopImage": "./rank-a/rank-a-desktop.webp",
+    "mobileImage": "./rank-a/rank-a-mobile.webp",
+    "primaryColor": "#174B9E",
+    "secondaryColor": "#8865FF",
+    "description": "A escadaria leva o guerreiro para além das nuvens. Os primeiros reflexos violetas tingem a capa.",
+    "altText": "Com uma bota no degrau acima, o guerreiro ergue o olhar para uma cidadela entre nuvens e arcos partidos."
+  },
+  {
+    "id": "rank-s",
+    "rank": "S",
+    "title": "The Sovereign",
+    "requiredProgress": 80,
+    "desktopImage": "./rank-s/rank-s-desktop.webp",
+    "mobileImage": "./rank-s/rank-s-mobile.webp",
+    "primaryColor": "#429DFF",
+    "secondaryColor": "#8865FF",
+    "description": "Na catedral, o soberano conduz três fragmentos em órbita com um gesto. Azul e violeta se equilibram.",
+    "altText": "Entre colunas da catedral, o soberano mantém três pedras suspensas em um círculo azul e violeta sobre a mão esquerda."
+  },
+  {
+    "id": "rank-national",
+    "rank": "Nacional",
+    "title": "The Transcendent",
+    "requiredProgress": 95,
+    "desktopImage": "./rank-national/rank-national-desktop.webp",
+    "mobileImage": "./rank-national/rank-national-mobile.webp",
+    "primaryColor": "#8865FF",
+    "secondaryColor": "#429DFF",
+    "description": "Os pés deixam o chão. Em meio à luz violeta, um núcleo azul se mantém entre os fragmentos do broche.",
+    "altText": "O homem encapuzado flutua de braços relaxados, com o manto aberto em camadas entre ruínas suspensas sob um céu violeta."
+  },
+  {
+    "id": "rank-monarch",
+    "rank": "Monarca",
+    "title": "The Monarch",
+    "requiredProgress": 100,
+    "desktopImage": "./rank-monarch/rank-monarch-desktop.webp",
+    "mobileImage": "./rank-monarch/rank-monarch-mobile.webp",
+    "primaryColor": "#5524B8",
+    "secondaryColor": "#D8B875",
+    "description": "O viajante sem nome assume o trono. A coroa suspensa repete o arco interrompido que ele sempre carregou no peito.",
+    "altText": "O monarca de olhos violetas repousa as mãos nos braços do trono de pedra. Uma coroa fragmentada flutua sobre o capuz."
+  }
+]
