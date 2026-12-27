@@ -209,8 +209,8 @@ async function update(edits, replacement, reviewEdits) {
   return ok
 }
 function render() {
-  syncReviews()
   state = track.measure(done)
+  syncReviews()
   progress()
   mission(state.current)
   atlas()
@@ -325,37 +325,58 @@ function transfer() {
 }
 function reviewIndex() {
   const dialog = $('reviews'), results = $('results')
-  const onlyPending = $('pending')
+  const onlyPending = $('pending'), period = $('period')
   const search = $('search'), subject = $('discipline'), group = $('group')
   const normalize = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
-  let items, pending = false, previous
+  let items, pending = false, previous, searchedDay
+  function matchesPeriod(day, checked) {
+    if (onlyPending.checked && checked) return false
+    if (!period.value) return true
+    if (searchedDay && day !== searchedDay) return false
+    const today = state.current?.day ?? days.length + 1
+    if (period.value === 'late') return day < today && !checked
+    return period.value === 'today' ? day === today : day > today
+  }
   function syncItem(el) {
     const x = items[el.dataset.index]
     const checked = [1,2].map(n=>store.reviews.has(x.id+'-'+n))
     const complete = checked.every(Boolean)
-    el.hidden = onlyPending.checked && complete
+    const visible = [x.first,x.second].map((r,i)=>matchesPeriod(r.day,checked[i]))
+    el.hidden = !visible.some(Boolean)
     const dates = el.querySelector('small')
-    dates.textContent = [pad(x.source),...checked.map((ok,i)=>pad(i?x.second.day:x.first.day)+(ok?' ✓':''))].join(' → ')
+    const labels = [x.first,x.second].map((r,i)=>pad(r.day)+(checked[i]?' ✓':''))
+    dates.textContent = pad(x.source)
+    labels.forEach((label,i) => {
+      dates.append(' → ')
+      if (period.value && visible[i]) {
+        const match = document.createElement('strong')
+        match.textContent = label
+        dates.append(match)
+      } else dates.append(label)
+    })
     dates.setAttribute('aria-label','Prática no dia '+x.source+checked.map((ok,i)=>', revisão '+(i+1)+' no dia '+(i?x.second.day:x.first.day)+(ok?' concluída':' pendente')).join(''))
     dates.classList.toggle('finished',complete)
-    for (const box of el.querySelectorAll('[data-review]')) {
+    el.querySelectorAll('[data-review]').forEach((box,i) => {
       box.checked = store.reviews.has(box.dataset.review)
-      box.closest('.stage').hidden = onlyPending.checked && box.checked
+      box.closest('.stage').hidden = !visible[i]
       box.nextElementSibling.textContent = box.checked?'Concluída':'Marcar como concluída'
-    }
+    })
+    return visible.filter(Boolean).length
   }
   syncReviews = () => {
     txt('review-saved',store.reviews.size+' de 512 revisões concluídas')
+    txt('reference-day',state.current?'Dia '+pad(state.current.day)+' do plano':'Plano concluído')
     $('index-warning').hidden = !store.volatile
     txt('index-warning',store.volatile?'Salvamento indisponível. Exporte o progresso antes de sair.':'')
     if (!items) return
-    let count = 0
+    let count = 0, reviews = 0
     for (const el of results.querySelectorAll('.item')) {
-      syncItem(el)
+      reviews += syncItem(el)
       if (!el.hidden) count++
     }
-    txt('count',(count===1?'1 item':count+' itens')+' · '+store.reviews.size+'/512 revisões concluídas')
-    txt('no-results',onlyPending.checked?'Nenhuma revisão pendente nesta seleção.':'Nenhum item encontrado. Tente outro assunto ou limpe os filtros.')
+    const total = period.value ? (reviews===1?'1 revisão':reviews+' revisões') : (count===1?'1 item':count+' itens')
+    txt('count',total+' · '+store.reviews.size+'/512 '+(period.value?'concluídas no total':'revisões concluídas'))
+    txt('no-results',period.value?'Nenhuma revisão neste período com os filtros atuais.':onlyPending.checked?'Nenhuma revisão pendente nesta seleção.':'Nenhum item encontrado. Tente outro assunto ou limpe os filtros.')
     $('no-results').hidden = count>0
   }
   syncReviews()
@@ -363,6 +384,7 @@ function reviewIndex() {
     if (!items) return
     const query = normalize(search.value.trim())
     const day = query.match(/^(?:dia\s*)?(\d{1,3})$/)
+    searchedDay = day ? Number(day[1]) : null
     const matches = items.filter(x => {
       if (subject.value && x.subject !== subject.value) return false
       const red = x.subject === 'Redação'
@@ -416,7 +438,7 @@ function reviewIndex() {
       done = store.done
       render()
     } else syncReviews()
-    if (onlyPending.checked) {
+    if (onlyPending.checked || period.value === 'late') {
       let next = el
       while (next && next.hidden) next = next.nextElementSibling
       if (!next?.matches('.item')) {
@@ -439,6 +461,10 @@ function reviewIndex() {
   }
   search.oninput = renderList
   onlyPending.onchange = syncReviews
+  period.onchange = () => {
+    syncReviews()
+    results.scrollTop = 0
+  }
   const incompatible = () => subject.value && group.value &&
     (subject.value==='Redação') !== ['red','novo','ok'].includes(group.value)
   subject.onchange = () => {
@@ -451,7 +477,7 @@ function reviewIndex() {
   }
   $('clear-index').onclick = () => {
     onlyPending.checked = false
-    search.value = subject.value = group.value = ''
+    search.value = subject.value = group.value = period.value = ''
     renderList()
     search.focus()
   }

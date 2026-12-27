@@ -96,9 +96,9 @@
 <button class="x" aria-label="Fechar índice"><svg><use href="#close"/></svg></button>
 <div class="caption">Caderno de estudos</div>
 <h2 id="review-heading">Índice de revisões</h2>
-<p class="legend">Dias de prática → 1ª revisão → 2ª revisão</p>
+<p class="legend"><strong id="reference-day"></strong> <span>Dias de prática → 1ª revisão → 2ª revisão</span></p>
 <div class="filters">
-<label>Buscar no índice<input type="search" id="search" placeholder="Assunto, código ou dia" autocomplete="off"></label>
+<label>Buscar no índice<input type="search" id="search" placeholder="Tema ou dia" title="Assunto, código ou dia" autocomplete="off"></label>
 <label>Disciplina<select id="discipline"><option value="">Todas</option></select></label>
 <label>Grupo<select id="group">
 <option value="">Todos</option>
@@ -112,6 +112,12 @@
 <option value="42">Lote de 42</option>
 <option value="190">Lote de 190</option>
 </optgroup>
+</select></label>
+<label>Período<select id="period" aria-describedby="reference-day">
+<option value="">Todos</option>
+<option value="late">Atrasadas</option>
+<option value="today">Do dia</option>
+<option value="future">Futuras</option>
 </select></label>
 </div>
 <div class="index-count"><label class="review-check"><input type="checkbox" id="pending">Só pendentes</label><span id="count" role="status"></span><button id="clear-index">Limpar filtros</button></div>

@@ -282,7 +282,9 @@ dialog .x{position:absolute;top:8px;right:8px}
 #reviews h2{font-size:clamp(1.8rem,4vw,2.55rem);margin:8px 0 0}
 #reviews .legend{font-size:clamp(.78rem,3.5vw,.925rem);margin:6px 0 16px}
 nav [data-open=reviews]{-webkit-tap-highlight-color:transparent}
-.filters{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:14px}
+#reviews .legend{display:flex;flex-wrap:wrap;gap:3px 18px}
+#reference-day,.item small strong{color:var(--ice)}
+.filters{display:grid;grid-template-columns:1.25fr 1.25fr 1fr .95fr;gap:14px}
 .filters label{font-size:.84rem;color:var(--soft);font-weight:650;min-width:0}
 .filters input,.filters select{display:block;font:500 1rem var(--sans,Manrope),sans-serif;background:#090f1c;color:var(--ink);width:100%;min-width:0;height:46px;padding:0 10px;border-radius:5px;border:1px solid var(--edge);margin-top:5px;text-overflow:ellipsis}
 .filters input::placeholder{color:var(--muted)}
@@ -307,7 +309,7 @@ nav [data-open=reviews]{-webkit-tap-highlight-color:transparent}
 @media(max-width:940px){nav svg{display:none}}
 @media(max-width:760px){
  .filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .filters label:first-child{grid-column:1/-1}
+ .filters input,.filters select{padding:0 6px}
  .item>summary{grid-template-columns:3.5em 1fr 18px;gap:4px 8px}
  .item>summary small{grid-column:2}
  .item>summary svg{grid-column:3;grid-row:1/3}
