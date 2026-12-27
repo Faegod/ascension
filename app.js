@@ -75,7 +75,8 @@ function showRankScene(from, rank, mode='promotion') {
   clearTimeout(rankTimer)
   dismissLevel()
   const playlist = sequence ? ranks.slice(1,ranks.indexOf(state.rank)+1) : [rank]
-  const pause = $('scene-pause'), next = $('scene-next')
+  scene.classList.remove('paused')
+  const pause = $('scene-pause'), next = $('scene-next'), prev = $('scene-prev')
   let index = 0, remaining, started
   $('sequence-controls').hidden = !sequence
   txt('scene-exit',sequence?'Sair':'Pular')
@@ -83,24 +84,31 @@ function showRankScene(from, rank, mode='promotion') {
     scene.classList.remove('paused')
     pause.textContent = 'Pausar'
     started = performance.now()
-    rankTimer = setTimeout(advance,remaining)
+    rankTimer = setTimeout(()=>move(1),remaining)
   }
   function play() {
+    const paused = scene.classList.contains('paused')
     drawRankScene(index ? playlist[index-1] : from,playlist[index],mode!=='promotion')
     txt('scene-count',(index+1)+' / '+playlist.length)
+    if (index===0 && document.activeElement===prev) pause.focus({preventScroll:true})
+    prev.disabled = index===0
     next.textContent = index===playlist.length-1?'Finalizar':'Próxima'
     if (!scene.open) scene.showModal()
-    else for (const animation of scene.getAnimations({subtree:true})) animation.currentTime = 0
-    remaining = 3800
-    resume()
+    // When navigating while paused, show the revealed portrait, not the black opening frame.
+    const offset = paused ? 1900 : 0
+    for (const animation of scene.getAnimations({subtree:true})) animation.currentTime = offset
+    remaining = 3800 - offset
+    if (!paused) resume()
   }
-  function advance() {
+  function move(step) {
+    if (!scene.open || index+step<0) return
     clearTimeout(rankTimer)
-    if (!scene.open) return
-    if (++index === playlist.length) scene.close()
+    index += step
+    if (index === playlist.length) scene.close()
     else play()
   }
-  next.onclick = advance
+  prev.onclick = () => move(-1)
+  next.onclick = () => move(1)
   pause.onclick = () => {
     if (scene.classList.contains('paused')) return resume()
     clearTimeout(rankTimer)

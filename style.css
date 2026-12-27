@@ -195,7 +195,14 @@ dialog .x{position:absolute;top:8px;right:8px}
 #play-all:hover{border-color:var(--ice)}
 #sequence-controls{position:absolute;top:max(12px,env(safe-area-inset-top));left:4%;display:flex;align-items:center;gap:1em;padding:0 12px;background:#07090fd9;font-size:clamp(.78rem,3vw,.9rem);border-radius:4px}
 #scene-count{color:var(--ice);font-weight:750;font-variant-numeric:tabular-nums}
-#sequence-controls button:hover{color:var(--ice)}
+#sequence-controls button:enabled:hover{color:var(--ice)}
+#sequence-controls button:disabled{color:var(--muted);opacity:.65;cursor:default}
+#scene-pause{min-width:5em}
+@media(max-width:420px){
+ #sequence-controls{left:2%;right:64px;justify-content:space-between;gap:4px;flex-wrap:wrap;padding:0 8px;font-size:.78rem}
+ #rank-up #sequence-controls:not([hidden])+.x{right:2%;padding:0 8px;min-width:44px}
+ #rank-up #sequence-controls:not([hidden])+.x svg{display:none}
+}
 #rank-up.paused,#rank-up.paused *{animation-play-state:paused!important}
 #rank-up.paused{opacity:1!important}
 #ranks li{display:grid;grid-template-columns:5rem 1fr 3rem 5rem;align-items:center;min-height:46px;border-top:1px solid var(--fine);font-size:.85rem}
