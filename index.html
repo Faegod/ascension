@@ -159,7 +159,7 @@
 <h2 id="ev-heading">Sua ascensão</h2>
 <p id="cycle"></p>
 <button id="play-all" aria-haspopup="dialog" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3 17 10 6 17Z"/></svg>Rever em sequência <span id="scene-total"></span></button>
-<p id="swipe-hint" hidden>Toque na cena para pausar ou continuar.<span id="swipe-help"> Deslize para a esquerda para avançar e para a direita para voltar.</span></p>
+<p id="swipe-hint" hidden>Toque na cena para pausar ou continuar. Mantenha o dedo sobre um segmento para ver a prévia.<span id="swipe-help"> Deslize para a esquerda para avançar e para a direita para voltar.</span></p>
 <ol id="ranks"></ol>
 <p id="replay-hint">Ao alcançar o rank D, você poderá rever sua primeira evolução aqui.</p>
 <p><strong id="review-score"></strong> · Cada revisão concluída vale <span id="review-rate"></span> uma única vez. Desmarcar a revisão retira esses pontos.</p>
@@ -193,6 +193,7 @@
 <p id="rise-note"></p>
 </div>
 <div id="scene-progress" role="group" aria-label="Escolher cena da sequência" hidden></div>
+<div id="scene-preview" aria-hidden="true" hidden><img alt=""><div><b id="preview-rank"></b><span id="preview-title" lang="en"></span></div></div>
 <div id="sequence-controls" hidden>
 <span id="scene-count" role="status"></span>
 <button id="scene-prev" aria-keyshortcuts="ArrowLeft" disabled>Anterior<kbd aria-hidden="true">←</kbd></button>

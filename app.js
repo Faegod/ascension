@@ -67,6 +67,10 @@ function showArt(rank) {
   document.body.dataset.rank = rank.rank
   document.body.dataset.palette = rank.uiPalette
 }
+function sceneImage(rank) {
+  const compact = matchMedia('(max-width:760px),(max-aspect-ratio:9/10)').matches
+  return new URL(compact?rank.mobileImage:rank.desktopImage,manifest).href
+}
 let rankTimer, progressFrame
 function showRankScene(from, rank, mode='promotion') {
   const sequence = mode==='sequence'
@@ -80,12 +84,53 @@ function showRankScene(from, rank, mode='promotion') {
   const meter = $('scene-progress')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   meter.hidden = !sequence
+  const preview = $('scene-preview')
+  let hold, suppressClick, previewButton
+  function hidePreview() {
+    clearTimeout(hold?.timer)
+    hold = previewButton = null
+    preview.hidden = true
+  }
+  function showPreview(button,r) {
+    if (!scene.open || !button.isConnected) return
+    previewButton = button
+    preview.dataset.palette = r.uiPalette
+    const thumbnail = new Image()
+    thumbnail.alt = ''
+    thumbnail.onerror = () => { thumbnail.hidden = true }
+    thumbnail.src = sceneImage(r)
+    preview.querySelector('img').replaceWith(thumbnail)
+    txt('preview-rank','Rank '+r.rank)
+    txt('preview-title',r.title)
+    const rect = button.getBoundingClientRect()
+    preview.style.setProperty('--anchor','calc('+(rect.left+rect.width/2)+'px - var(--half))')
+    preview.hidden = false
+  }
+  hidePreview()
   const segments = sequence ? playlist.map((r,i) => {
     const button = document.createElement('button')
     button.type = 'button'
-    button.dataset.label = 'Rank '+r.rank
     button.setAttribute('aria-label','Ir à cena '+(i+1)+' de '+playlist.length+' · Rank '+r.rank+' · '+r.title)
-    button.onclick = () => move(i-index)
+    button.onpointerenter = e => {
+      if (e.pointerType==='mouse' && !hold) showPreview(button,r)
+    }
+    button.onpointerleave = e => {
+      if (e.pointerType==='mouse' && previewButton===button) hidePreview()
+    }
+    button.onfocus = () => {
+      if (!hold && button.matches(':focus-visible')) showPreview(button,r)
+    }
+    button.onblur = () => {
+      if (previewButton===button && !hold) hidePreview()
+    }
+    button.oncontextmenu = e => {
+      if (hold || suppressClick===button) e.preventDefault()
+    }
+    button.onclick = e => {
+      hidePreview()
+      if (suppressClick===button && e.detail!==0) return
+      move(i-index)
+    }
     const part = document.createElement('span')
     part.setAttribute('role','progressbar')
     part.setAttribute('aria-label','Evolução para o rank '+r.rank)
@@ -154,16 +199,38 @@ function showRankScene(from, rank, mode='promotion') {
   prev.onclick = () => move(-1)
   next.onclick = () => move(1)
   scene.onpointerdown = sequence ? e => {
+    suppressClick = null
     if (e.pointerType!=='touch') return
     touch = null
-    if (!e.isPrimary || e.target.closest('button,#sequence-controls,#scene-progress')) return
+    if (hold) suppressClick = hold.button
+    hidePreview()
+    if (!e.isPrimary) return
+    const button = e.target.closest('#scene-progress button')
+    if (button) {
+      const timer = setTimeout(()=>{
+        suppressClick = button
+        showPreview(button,playlist[segments.indexOf(button)])
+      },420)
+      hold = {id:e.pointerId,x:e.clientX,y:e.clientY,button,timer}
+      return
+    }
+    if (e.target.closest('button,#sequence-controls,#scene-progress')) return
     touch = {id:e.pointerId,x:e.clientX,y:e.clientY,start:e.timeStamp,moved:false}
   } : null
   scene.onpointermove = sequence ? e => {
+    if (e.pointerId===hold?.id && Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>10) {
+      suppressClick = hold.button
+      hidePreview()
+    }
     if (e.pointerId===touch?.id && Math.hypot(e.clientX-touch.x,e.clientY-touch.y)>10) touch.moved = true
   } : null
-  scene.onpointercancel = () => { touch = null }
+  scene.onpointercancel = () => {
+    touch = null
+    if (hold) suppressClick = hold.button
+    hidePreview()
+  }
   scene.onpointerup = sequence ? e => {
+    if (e.pointerId===hold?.id) hidePreview()
     if (!scene.open || e.pointerId!==touch?.id) return
     const {x,y,start,moved} = touch
     touch = null
@@ -199,6 +266,7 @@ function showRankScene(from, rank, mode='promotion') {
   } : null
   scene.onclose = () => {
     if (scene.open) return
+    hidePreview()
     scene.onkeydown = null
     scene.onpointerdown = scene.onpointermove = scene.onpointerup = scene.onpointercancel = null
     scene.classList.remove('swipeable')
@@ -213,12 +281,11 @@ function showRankScene(from, rank, mode='promotion') {
 function drawRankScene(from, rank, replay) {
   const scene = $('rank-up'), art = $('rise-art')
   scene.dataset.palette = rank.uiPalette
-  const compact = matchMedia('(max-width:760px),(max-aspect-ratio:9/10)').matches
   const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
   const portrait = r => {
     const img = new Image()
     img.alt = ''
-    img.src = new URL(compact?r.mobileImage:r.desktopImage,manifest).href
+    img.src = sceneImage(r)
     img.onerror = () => img.remove()
     return img
   }
