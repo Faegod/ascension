@@ -86,12 +86,14 @@ function showRankScene(from, rank, mode='promotion') {
   meter.hidden = !sequence
   const preview = $('scene-preview')
   const hints = $('scene-hints')
+  const touchHints = $('touch-hints')
   let hold, suppressClick, previewButton, keyboardPreview
   function hidePreview() {
     clearTimeout(hold?.timer)
     if ((hold?.resume || keyboardPreview?.resume) && scene.open && scene.classList.contains('paused')) resume()
     keyboardPreview = null
     hints.hidden = true
+    touchHints.hidden = true
     previewButton?.classList.remove('previewing')
     hold = previewButton = null
     preview.hidden = true
@@ -222,6 +224,12 @@ function showRankScene(from, rank, mode='promotion') {
   }
   function previewSegment(target) {
     clearTimeout(hold.timer)
+    if (!hold.mouse) {
+      touchHints.hidden = false
+      touchHints.classList.toggle('single',!canSwipe)
+      const release = hold.dragging ? 'Solte para selecionar' : 'Solte para fechar a prévia'
+      if ($('touch-release').textContent!==release) txt('touch-release',release)
+    }
     if (!hold.mouse || hold.dragging) suppressClick = hold.button
     if (!scene.classList.contains('paused')) {
       hold.resume = true
