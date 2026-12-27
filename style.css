@@ -205,8 +205,13 @@ dialog .x{position:absolute;top:8px;right:8px}
 #scene-pause{min-width:5em}
 #toggle-hints{min-width:44px;justify-content:center}
 #toggle-hints svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
-#toggle-hints[aria-pressed=true]{color:var(--ice)}
-#toggle-hints[aria-pressed=true] .off{display:none}
+#toggle-hints.enabled,#toggle-hints[aria-expanded=true]{color:var(--ice)}
+#toggle-hints.enabled .off{display:none}
+#hint-options{position:absolute;z-index:3;top:calc(max(12px,env(safe-area-inset-top)) + 69px);left:clamp(12px,calc(var(--anchor) - 252px),100% - 264px);width:252px;max-height:calc(100dvh - 100px - env(safe-area-inset-top));overflow:auto;padding:16px;background:linear-gradient(135deg,#15233a,#080f1e);border:1px solid var(--edge);border-radius:9px;box-shadow:0 12px 36px #000a;font-size:.9rem;text-align:left}
+#hint-title{display:block;color:var(--ice);padding-bottom:10px}
+#hint-options label{display:flex;align-items:center;justify-content:space-between;min-height:44px;border-top:1px solid var(--edge);cursor:pointer}
+#hint-options input{width:20px;height:20px;accent-color:var(--ice);cursor:pointer}
+#hint-done{width:100%;color:var(--ice);background:#ffffff0c;border:1px solid var(--edge);border-radius:5px;margin-top:8px}
 #rank-up #sequence-controls #toggle-hints kbd{visibility:visible}
 @media(max-width:800px){
  #toggle-hints kbd,#toggle-hints span{display:none!important}

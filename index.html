@@ -216,10 +216,17 @@
 <button id="scene-prev" aria-keyshortcuts="ArrowLeft" disabled>Anterior<kbd aria-hidden="true">←</kbd></button>
 <button id="scene-pause" aria-keyshortcuts="Space"><span>Pausar</span><kbd aria-hidden="true">Espaço</kbd></button>
 <button id="scene-next" aria-keyshortcuts="ArrowRight"><span>Próxima</span><kbd aria-hidden="true">→</kbd></button>
-<button id="toggle-hints" type="button" aria-label="Dicas das miniaturas" aria-pressed="true" aria-keyshortcuts="H" aria-controls="scene-hints mouse-hints touch-hints">
+<button id="toggle-hints" type="button" aria-label="Dicas das miniaturas" aria-expanded="false" aria-keyshortcuts="H" aria-controls="hint-options" title="Configurar dicas (H)">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4"/><path class="off" d="M2 2l20 20"/></svg>
 <span>Dicas</span><kbd aria-hidden="true">H</kbd></button>
 </div>
 <button class="x" autofocus aria-keyshortcuts="Escape"><span id="scene-exit">Pular</span><kbd aria-hidden="true">Esc</kbd><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+<div id="hint-options" role="group" aria-labelledby="hint-title" hidden>
+<strong id="hint-title">Dicas das miniaturas</strong>
+<label>Teclado<input id="hint-keyboard" type="checkbox"></label>
+<label>Mouse<input id="hint-mouse" type="checkbox"></label>
+<label>Toque<input id="hint-touch" type="checkbox"></label>
+<button type="button" id="hint-done">Concluir</button>
+</div>
 </dialog>
 </body></html>

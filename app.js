@@ -3,8 +3,15 @@ import {progressStore} from './storage.js'
 
 const $ = id => document.getElementById(id)
 const hintsKey = KEY+'.thumbnailHints'
-let hintsEnabled = true
-try { hintsEnabled = localStorage.getItem(hintsKey)!=='off' } catch {}
+const hintModes = ['keyboard','mouse','touch']
+const hintPrefs = {}
+for (const mode of hintModes) {
+  hintPrefs[mode] = true
+  try {
+    const saved = localStorage.getItem(hintsKey+'.'+mode) ?? localStorage.getItem(hintsKey)
+    hintPrefs[mode] = saved!=='off'
+  } catch {}
+}
 const all = selector => document.querySelectorAll(selector)
 const pad = n => String(n).padStart(2,'0')
 const num = n => n.toLocaleString('pt-BR')
@@ -95,21 +102,46 @@ function showRankScene(from, rank, mode='promotion') {
   mouseHints.classList.toggle('single',playlist.length===1)
   let hold, suppressClick, previewButton, keyboardPreview
   function updateHints() {
-    const visible = hintsEnabled && !!previewButton
-    hints.hidden = !(visible && keyboardPreview)
-    touchHints.hidden = !(visible && hold && !hold.mouse)
-    mouseHints.hidden = !(visible && !keyboardPreview && (!hold || hold.mouse))
+    hints.hidden = !(hintPrefs.keyboard && previewButton && keyboardPreview)
+    touchHints.hidden = !(hintPrefs.touch && previewButton && hold && !hold.mouse)
+    mouseHints.hidden = !(hintPrefs.mouse && previewButton && !keyboardPreview && (!hold || hold.mouse))
   }
   function renderToggle() {
-    toggleHints.setAttribute('aria-pressed',String(hintsEnabled))
-    toggleHints.title = (hintsEnabled ? 'Ocultar' : 'Mostrar')+' dicas das miniaturas (H)'
+    toggleHints.classList.toggle('enabled',hintModes.some(mode=>hintPrefs[mode]))
+  }
+  const options = $('hint-options')
+  let resumeAfterOptions = false
+  for (const mode of hintModes) {
+    const input = $('hint-'+mode)
+    input.checked = hintPrefs[mode]
+    input.onchange = () => {
+      hintPrefs[mode] = input.checked
+      renderToggle()
+      updateHints()
+      try { localStorage.setItem(hintsKey+'.'+mode,input.checked ? 'on' : 'off') } catch {}
+    }
+  }
+  function closeOptions(restoreFocus=true) {
+    if (options.hidden) return
+    options.hidden = true
+    toggleHints.setAttribute('aria-expanded','false')
+    if (resumeAfterOptions && scene.open) resume()
+    if (restoreFocus && scene.open) toggleHints.focus({preventScroll:true})
   }
   renderToggle()
+  $('hint-done').onclick = () => closeOptions()
   toggleHints.onclick = () => {
-    hintsEnabled = !hintsEnabled
-    renderToggle()
-    updateHints()
-    try { localStorage.setItem(hintsKey,hintsEnabled ? 'on' : 'off') } catch {}
+    if (!options.hidden) return closeOptions()
+    cancelGesture()
+    resumeAfterOptions = !scene.classList.contains('paused')
+    if (resumeAfterOptions) pause.click()
+    options.style.setProperty('--anchor',toggleHints.getBoundingClientRect().right+'px')
+    options.hidden = false
+    toggleHints.setAttribute('aria-expanded','true')
+    $('hint-keyboard').focus({preventScroll:true})
+  }
+  scene.onfocusin = e => {
+    if (e.target!==scene && !options.contains(e.target) && e.target!==toggleHints) closeOptions(false)
   }
   function hidePreview() {
     clearTimeout(hold?.timer)
@@ -121,7 +153,7 @@ function showRankScene(from, rank, mode='promotion') {
     preview.hidden = true
   }
   function showPreview(button,r) {
-    if (!scene.open || !button.isConnected) return
+    if (!scene.open || !button.isConnected || !options.hidden) return
     const mouse = !keyboardPreview && (!hold || hold.mouse)
     if (mouse && (mouseHints.hidden || mouseHints.classList.contains('pressed')!==!!hold)) {
       mouseHints.classList.toggle('pressed',!!hold)
@@ -164,6 +196,7 @@ function showRankScene(from, rank, mode='promotion') {
       if (e.pointerType==='mouse' && !hold && !keyboardPreview && previewButton===button) hidePreview()
     }
     button.onfocus = e => {
+      closeOptions(false)
       if (!hold && button.matches(':focus-visible')) previewWithKeyboard(button,r,e.relatedTarget)
     }
     button.onblur = e => {
@@ -266,6 +299,11 @@ function showRankScene(from, rank, mode='promotion') {
     showPreview(segments[target],playlist[target])
   }
   scene.onpointerdown = sequence ? e => {
+    if (options.contains(e.target)) return
+    if (!options.hidden && !toggleHints.contains(e.target)) {
+      closeOptions()
+      if (!e.target.closest('button')) return
+    }
     const mouse = e.pointerType==='mouse'
     if (mouse && (e.button!==0 || hold)) return
     suppressClick = null
@@ -350,6 +388,13 @@ function showRankScene(from, rank, mode='promotion') {
       if (!event.repeat) toggleHints.click()
       return
     }
+    if (!options.hidden) {
+      if (event.key==='Escape') {
+        event.preventDefault()
+        closeOptions()
+      }
+      return
+    }
     if (event.target===toggleHints && event.key===' ') return
     if (event.key==='Escape') {
       if (event.repeat || keyboardPreview || hold) event.preventDefault()
@@ -385,6 +430,8 @@ function showRankScene(from, rank, mode='promotion') {
     window.removeEventListener('blur',cancelGesture)
     if (scene.open) return
     meter.onlostpointercapture = null
+    closeOptions(false)
+    scene.onfocusin = null
     hidePreview()
     scene.onkeydown = null
     scene.onpointerdown = scene.onpointermove = scene.onpointerup = scene.onpointercancel = null
