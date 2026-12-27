@@ -38,6 +38,7 @@
 <nav aria-label="Jornada">
 <a href="#inicio" data-today aria-current="location"><svg><use href="#sword"/></svg>Missão</a>
 <a href="#mapa"><svg><use href="#map"/></svg>Mapa</a>
+<button data-open="reviews" aria-haspopup="dialog"><svg><use href="#book"/></svg>Revisões</button>
 <button data-open="evolution"><svg><use href="#crest"/></svg>Evolução</button>
 </nav>
 <button class="stats" data-open="backup" aria-label="Progresso e backup"><span id="level"></span><i></i><span id="xp"></span><svg><use href="#save"/></svg></button>
@@ -63,6 +64,7 @@
 <div class="more">
 <button id="guide" aria-expanded="false" aria-controls="steps" hidden><svg><use href="#list"/></svg><span id="guide-label">Passos e apoio</span><svg class="down"><use href="#arrow"/></svg></button>
 <a href="#inicio" data-today id="today" hidden>Voltar para hoje</a>
+<button data-open="reviews" id="return-index" hidden><svg><use href="#back"/></svg>Voltar ao índice</button>
 </div>
 <section id="steps" aria-label="Passos da missão" hidden></section>
 <p id="notice" role="alert" hidden></p>
@@ -90,6 +92,31 @@
 <a href="https://www.bb.com.br/docs/portal/dipes/EditalSelExtern2022001.pdf#page=33" target="_blank" rel="noopener noreferrer">Preparação pré-edital · BB 2022/001 · Agente de Tecnologia <svg><use href="#up"/></svg></a>
 </footer>
 <div class="toast" hidden><span role="status" id="message"></span><button id="undo">Desfazer</button><button aria-label="Dispensar" class="x"><svg><use href="#close"/></svg></button></div>
+<dialog id="reviews" aria-labelledby="review-heading">
+<button class="x" aria-label="Fechar índice"><svg><use href="#close"/></svg></button>
+<div class="caption">Caderno de estudos</div>
+<h2 id="review-heading">Índice de revisões</h2>
+<p class="legend">Dias de prática → 1ª revisão → 2ª revisão</p>
+<div class="filters">
+<label>Buscar no índice<input type="search" id="search" placeholder="Assunto, código ou dia" autocomplete="off"></label>
+<label>Disciplina<select id="discipline"><option value="">Todas</option></select></label>
+<label>Grupo<select id="group">
+<option value="">Todos</option>
+<option value="obj">Objetiva</option>
+<option value="red">Redação</option>
+<optgroup label="Redação">
+<option value="novo">Reforçados</option>
+<option value="ok">Par original</option>
+</optgroup>
+<optgroup label="Prova objetiva">
+<option value="42">Lote de 42</option>
+<option value="190">Lote de 190</option>
+</optgroup>
+</select></label>
+</div>
+<div class="index-count"><span id="count" role="status"></span><button id="clear-index">Limpar filtros</button></div>
+<div id="results"></div>
+</dialog>
 <dialog id="evolution" aria-labelledby="ev-heading">
 <button class="x" aria-label="Fechar"><svg><use href="#close"/></svg></button>
 <div class="caption">Evolução</div>

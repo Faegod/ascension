@@ -114,6 +114,7 @@ function renderSteps(d) {
   $('intro').innerHTML = '<b>Se tiver 10 min</b> '+escape(d.short)
 }
 function mission(d) {
+  $('return-index').hidden = true
   shown = d
   const complete = done.has(d?.id)
   const preview = state.current !== d
@@ -315,7 +316,94 @@ function transfer() {
     prompt()
   }
 }
+function reviewIndex() {
+  const dialog = $('reviews'), results = $('results')
+  const search = $('search'), subject = $('discipline'), group = $('group')
+  const normalize = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+  let items, pending = false, previous
+  function renderList() {
+    if (!items) return
+    const query = normalize(search.value.trim())
+    const day = query.match(/^(?:dia\s*)?(\d{1,3})$/)
+    const matches = items.filter(x => {
+      if (subject.value && x.subject !== subject.value) return false
+      const red = x.subject === 'Redação'
+      if (group.value === 'obj' ? red : group.value === 'red' ? !red : group.value && x.group !== group.value) return false
+      if (day) return [x.source,x.first.day,x.second.day].includes(Number(day[1]))
+      return query.split(/\s+/).every(word => x.key.includes(word))
+    })
+    txt('count',matches.length===1?'1 item':matches.length+' itens')
+    results.innerHTML = matches.map(x =>
+      `<details class="item" data-index="${x.index}"><summary>
+        <span>${escape(x.code)}</span><b>${escape(x.topic)}</b>
+        <small aria-label="Prática e revisões nos dias ${x.source}, ${x.first.day} e ${x.second.day}">${pad(x.source)} → ${pad(x.first.day)} → ${pad(x.second.day)}</small>
+        ${icon('arrow')}</summary></details>`
+    ).join('') || '<p>Nenhum item encontrado. Tente outro assunto ou limpe os filtros.</p>'
+    results.scrollTop = 0
+  }
+  // Build the evidence only when a topic is expanded.
+  results.addEventListener('toggle', e => {
+    const el = e.target
+    if (!el.matches('.item')) return
+    if (!el.open) {
+      el.querySelectorAll('details').forEach(answer => answer.open = false)
+      return
+    }
+    if (el.children.length>1) return
+    const x = items[el.dataset.index]
+    const visit = (label,n) => `<button data-visit="${n}">${label} · Dia ${pad(n)} ${icon('up')}</button>`
+    const evidence = (r,i) => {
+      const q = days[r.day-1].review
+      const gap = r.day - (i ? x.first.day : x.source)
+      const body = r.evidence ? '<p>'+escape(r.evidence)+'</p>' :
+        `<p><b>${escape(q.title)}</b>\n${escape(q.question)}</p><details class="solution"><summary>Conferir resposta ${icon('arrow')}</summary><p>${escape(q.answer)}</p></details>`
+      return `<div class="stage">${visit('Revisão '+(i+1),r.day)}<small>${gap} dias depois</small>${body}</div>`
+    }
+    el.insertAdjacentHTML('beforeend',`<div class="stages"><div class="stage">${visit('Prática',x.source)}<small>${escape(x.subject)}</small><p>${escape(days[x.source-1].title)}</p></div>${[x.first,x.second].map(evidence).join('')}</div>`)
+  },true)
+  results.onclick = e => {
+    const button = e.target.closest('[data-visit]')
+    if (!button) return
+    previous = button
+    dialog.close()
+    mission(days[Number(button.dataset.visit)-1])
+    $('return-index').hidden = false
+    toTop()
+    $('guide').click()
+  }
+  search.oninput = renderList
+  const incompatible = () => subject.value && group.value &&
+    (subject.value==='Redação') !== ['red','novo','ok'].includes(group.value)
+  subject.onchange = () => {
+    if (incompatible()) group.value = ''
+    renderList()
+  }
+  group.onchange = () => {
+    if (incompatible()) subject.value = ''
+    renderList()
+  }
+  $('clear-index').onclick = () => {
+    search.value = subject.value = group.value = ''
+    renderList()
+    search.focus()
+  }
+  return async () => {
+    if (previous?.isConnected) previous.focus({preventScroll:true})
+    if (items || pending) return
+    pending = true
+    txt('count','Carregando índice…')
+    try {
+      const data = await load('./revisoes.json')
+      items = data.map((x,index) => ({...x,index,key:normalize([x.code,x.topic,x.subject,x.topic.includes('7.3.4 —')?'caneta':''].join(' '))}))
+      for (const name of new Set(items.map(x=>x.subject))) subject.add(new Option(name,name))
+      renderList()
+    } catch {
+      txt('count','Falha ao carregar. Feche e abra o índice para tentar novamente.')
+    } finally { pending = false }
+  }
+}
 function bind() {
+  const showReviews = reviewIndex()
   all('[data-today]').forEach(a => a.onclick = e => {
     e.preventDefault()
     mission(state.current)
@@ -364,6 +452,7 @@ function bind() {
   all('[data-open]').forEach(b => b.onclick = () => {
     b.focus({preventScroll:true})
     $(b.dataset.open).showModal()
+    if (b.dataset.open === 'reviews') showReviews()
   })
   all('dialog').forEach(el => {
     el.querySelector('.x').onclick = () => el.close()
