@@ -87,6 +87,8 @@ function showRankScene(from, rank, mode='promotion') {
   const preview = $('scene-preview')
   const hints = $('scene-hints')
   const touchHints = $('touch-hints')
+  const mouseHints = $('mouse-hints')
+  mouseHints.classList.toggle('single',playlist.length===1)
   let hold, suppressClick, previewButton, keyboardPreview
   function hidePreview() {
     clearTimeout(hold?.timer)
@@ -94,12 +96,20 @@ function showRankScene(from, rank, mode='promotion') {
     keyboardPreview = null
     hints.hidden = true
     touchHints.hidden = true
+    mouseHints.hidden = true
     previewButton?.classList.remove('previewing')
     hold = previewButton = null
     preview.hidden = true
   }
   function showPreview(button,r) {
-    if (!scene.open || !button.isConnected || previewButton===button) return
+    if (!scene.open || !button.isConnected) return
+    const mouse = !keyboardPreview && (!hold || hold.mouse)
+    if (mouse && (mouseHints.hidden || mouseHints.classList.contains('pressed')!==!!hold)) {
+      mouseHints.classList.toggle('pressed',!!hold)
+      txt('mouse-select',hold ? 'Solte para selecionar' : 'Clique para selecionar')
+    }
+    mouseHints.hidden = !mouse
+    if (previewButton===button) return
     previewButton?.classList.remove('previewing')
     previewButton = button
     button.classList.add('previewing')
