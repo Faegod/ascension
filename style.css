@@ -373,6 +373,29 @@ nav [data-open=reviews]{-webkit-tap-highlight-color:transparent}
  .index-count{font-size:.82rem;padding-bottom:7px}
  #count{order:3;width:100%;font-size:.8rem}
 }
+#level-up{position:fixed;inset:max(18px,env(safe-area-inset-top)) 0 auto;margin:0 auto;z-index:12;pointer-events:none;user-select:none;display:flex;align-items:center;justify-content:center;gap:24px;width:min(390px,94vw);padding:17px 0;border:0;color:var(--ink);background:linear-gradient(90deg,transparent,#080e1bf5 15%,#101a2b 50%,#080e1bf5 85%,transparent);overflow:visible;animation:ascend 2.6s both}
+#level-up::backdrop{background:transparent;pointer-events:none}
+#level-up:before,#level-up:after{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,var(--ice),transparent);animation:level-line .46s ease-out}
+#level-up:after{top:auto;bottom:0}
+#level-up span{display:block;font:750 .68rem/1.4 Manrope,sans-serif;text-transform:uppercase;letter-spacing:.2em;color:var(--ice)}
+#level-up strong{display:block;font:500 2.2rem/1 var(--serif);margin-top:6px;text-shadow:0 0 18px var(--glow)}
+.level-seal{width:52px;height:52px;position:relative;display:grid;place-items:center;filter:drop-shadow(0 0 8px var(--glow))}
+.level-seal:before,.level-seal:after{content:"";position:absolute;inset:2px;border:1px solid var(--ice);transform:rotate(45deg);animation:seal-turn .6s ease-out}
+.level-seal:after{inset:-3px;opacity:.4;animation:seal-pulse 1.3s ease-out both}
+@keyframes ascend{0%{opacity:0;transform:translateY(-12px) scale(.95)}12%,86%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)}}
+@keyframes level-line{from{transform:scaleX(.1)}}
+@keyframes seal-turn{from{transform:rotate(-45deg) scale(.4)}}
+@keyframes seal-pulse{from{opacity:.85;transform:rotate(45deg) scale(.65)}to{opacity:0;transform:rotate(45deg) scale(1.7)}}
+@media(min-width:761px){
+ body>#level-up{top:94px}
+}
+@media(max-width:760px){
+ #level-up{top:env(safe-area-inset-top);padding:7px 0;width:100%;gap:18px;background:linear-gradient(90deg,#080e1b,#111d30,#080e1b)}
+ #level-up strong{font-size:1.75rem;margin-top:2px}
+ #level-up span{font-size:.6rem}
+ .level-seal{width:40px;height:40px}
+ .level-seal img{width:30px;height:30px}
+}
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }

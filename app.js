@@ -67,8 +67,28 @@ function showArt(rank) {
   document.body.dataset.rank = rank.rank
   document.body.dataset.palette = rank.uiPalette
 }
+let celebrationTimer
+function dismissLevel() {
+  clearTimeout(celebrationTimer)
+  const banner = $('level-up')
+  banner.hidePopover?.()
+  banner.hidden = true
+}
+function celebrateLevel(previousLevel) {
+  if (state.level <= previousLevel) return
+  dismissLevel()
+  const banner = $('level-up')
+  const parent = document.querySelector('dialog[open]') || document.body
+  parent.append(banner)
+  banner.hidden = false
+  banner.showPopover?.()
+  txt('new-level','Nível '+pad(state.level))
+  celebrationTimer = setTimeout(dismissLevel,2600)
+}
 function refreshScore() {
+  const previousLevel = state?.level
   state = track.measure(done,store.reviews)
+  if (previousLevel && previousLevel !== state.level) dismissLevel()
   const {count,xp,level,reviewXp,remaining} = state
   const meter = $('xp-meter')
   const label = remaining ? 'Faltam '+num(remaining)+' XP' : 'Nível máximo'
@@ -237,6 +257,7 @@ async function toggle(d, action='revert') {
   const before = state
   const undo = done.has(d.id)
   if (!await update([[d.id,!undo]])) return
+  if (!undo) celebrateLevel(before.level)
   const rest = days[d.day]?.minutes === 0 ? ' · Dia '+pad(d.day+1)+' de descanso' : ''
   const promoted = state.rank !== before.rank ? ' · Rank '+state.rank.rank+' — '+state.rank.title : ''
   const first = state.cycle === 12 && before.cycle < 12 ? ' · 12/12 · Desbravador' : ''
@@ -346,6 +367,7 @@ function reviewBody(r) {
 }
 async function saveReview(id, checked) {
   if (saving) return false
+  const previousLevel = state.level
   saving = true
   try {
     await store.save([],undefined,[[id,checked]])
@@ -359,6 +381,7 @@ async function saveReview(id, checked) {
     refreshScore()
     syncReviews()
   }
+  if (checked) celebrateLevel(previousLevel)
   return true
 }
 function quickReviews(retry) {
