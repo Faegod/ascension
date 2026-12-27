@@ -111,9 +111,10 @@ function showRankScene(from, rank, mode='promotion') {
     preview.style.setProperty('--anchor','calc('+(rect.left+rect.width/2)+'px - var(--half))')
     preview.hidden = false
   }
-  function previewWithKeyboard(button,r) {
+  function previewWithKeyboard(button,r,origin) {
     if (!keyboardPreview) {
-      keyboardPreview = {resume: !scene.classList.contains('paused')}
+      const returnTo = origin?.matches?.('button:enabled') && scene.contains(origin) && !meter.contains(origin) ? origin : pause
+      keyboardPreview = {resume: !scene.classList.contains('paused'), returnTo}
       if (keyboardPreview.resume) pause.click()
     }
     showPreview(button,r)
@@ -129,8 +130,8 @@ function showRankScene(from, rank, mode='promotion') {
     button.onpointerleave = e => {
       if (e.pointerType==='mouse' && !hold && !keyboardPreview && previewButton===button) hidePreview()
     }
-    button.onfocus = () => {
-      if (!hold && button.matches(':focus-visible')) previewWithKeyboard(button,r)
+    button.onfocus = e => {
+      if (!hold && button.matches(':focus-visible')) previewWithKeyboard(button,r,e.relatedTarget)
     }
     button.onblur = e => {
       if (keyboardPreview && meter.contains(e.relatedTarget)) return
@@ -300,11 +301,19 @@ function showRankScene(from, rank, mode='promotion') {
     drawProgress()
     pause.querySelector('span').textContent = 'Continuar'
   }
-  // Keep Enter, Tab and Escape native to the buttons and modal dialog.
+  // A fresh Escape outside preview mode keeps the dialog's native close action.
   scene.onkeydown = sequence ? event => {
     if (!scene.open || event.defaultPrevented || event.isComposing ||
         event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     const inMeter = meter.contains(event.target)
+    if (event.key==='Escape') {
+      if (event.repeat || keyboardPreview || hold) event.preventDefault()
+      if (event.repeat || (!keyboardPreview && !hold)) return
+      const returnTo = keyboardPreview?.returnTo ?? pause
+      cancelGesture()
+      returnTo.focus({preventScroll:true})
+      return
+    }
     if (inMeter && event.key===' ') return
     let target
     if (event.key==='Home') target = 0
@@ -318,7 +327,7 @@ function showRankScene(from, rank, mode='promotion') {
       event.preventDefault()
       if (hold) return
       segments[target].focus({preventScroll:true})
-      previewWithKeyboard(segments[target],playlist[target])
+      previewWithKeyboard(segments[target],playlist[target],event.target)
       return
     }
     const control = event.key==='ArrowLeft' ? prev :
