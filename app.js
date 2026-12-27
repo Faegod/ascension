@@ -119,7 +119,7 @@ function showRankScene(from, rank, mode='promotion') {
       if (e.pointerType==='mouse' && !hold) showPreview(button,r)
     }
     button.onpointerleave = e => {
-      if (e.pointerType==='mouse' && previewButton===button) hidePreview()
+      if (e.pointerType==='mouse' && !hold && previewButton===button) hidePreview()
     }
     button.onfocus = () => {
       if (!hold && button.matches(':focus-visible')) showPreview(button,r)
@@ -207,9 +207,9 @@ function showRankScene(from, rank, mode='promotion') {
     const target = Math.floor((x-bounds.left)*segments.length/bounds.width)
     return Math.max(0,Math.min(target,segments.length-1))
   }
-  function previewTouch(target) {
+  function previewSegment(target) {
     clearTimeout(hold.timer)
-    suppressClick = hold.button
+    if (!hold.mouse || hold.dragging) suppressClick = hold.button
     if (!scene.classList.contains('paused')) {
       hold.resume = true
       pause.click()
@@ -217,42 +217,51 @@ function showRankScene(from, rank, mode='promotion') {
     showPreview(segments[target],playlist[target])
   }
   scene.onpointerdown = sequence ? e => {
+    const mouse = e.pointerType==='mouse'
+    if (mouse && (e.button!==0 || hold)) return
     suppressClick = null
-    if (e.pointerType!=='touch') return
+    if (!mouse && e.pointerType!=='touch') return
     touch = null
     if (hold) suppressClick = hold.button
-    hidePreview()
+    if (!mouse) hidePreview()
     if (!e.isPrimary) return
     const button = e.target.closest('#scene-progress button')
     if (button) {
       if (e.isTrusted) button.setPointerCapture(e.pointerId)
-      const timer = setTimeout(()=>previewTouch(segments.indexOf(button)),420)
-      hold = {id:e.pointerId,x:e.clientX,y:e.clientY,button,timer}
+      hold = {id:e.pointerId,x:e.clientX,y:e.clientY,button,mouse}
+      if (mouse) previewSegment(segments.indexOf(button))
+      else hold.timer = setTimeout(()=>previewSegment(segments.indexOf(button)),420)
       return
     }
+    if (mouse) return
     if (e.target.closest('button,#sequence-controls,#scene-progress')) return
     touch = {id:e.pointerId,x:e.clientX,y:e.clientY,start:e.timeStamp,moved:false}
   } : null
   scene.onpointermove = sequence ? e => {
     if (e.pointerId===hold?.id) {
       const dx = Math.abs(e.clientX-hold.x), dy = Math.abs(e.clientY-hold.y)
-      if (!hold.dragging && Math.max(dx,dy)<=10) return
+      if (!hold.dragging && Math.max(dx,dy)<=(hold.mouse ? 4 : 10)) return
       if (!canSwipe || (!hold.dragging && dy>dx) || dy>60) {
         suppressClick = hold.button
         hidePreview()
         return
       }
       hold.dragging = true
-      previewTouch(segmentAt(e.clientX))
+      previewSegment(segmentAt(e.clientX))
       return
     }
     if (e.pointerId===touch?.id && Math.hypot(e.clientX-touch.x,e.clientY-touch.y)>10) touch.moved = true
   } : null
-  scene.onpointercancel = () => {
+  function cancelGesture() {
     touch = null
     if (hold) suppressClick = hold.button
     hidePreview()
   }
+  scene.onpointercancel = cancelGesture
+  meter.onlostpointercapture = e => {
+    if (e.pointerId===hold?.id) cancelGesture()
+  }
+  window.addEventListener('blur',cancelGesture)
   scene.onpointerup = sequence ? e => {
     if (e.pointerId===hold?.id) {
       const select = hold.dragging && Math.abs(e.clientY-hold.y)<=60
@@ -294,7 +303,9 @@ function showRankScene(from, rank, mode='promotion') {
     if (!event.repeat) control.click()
   } : null
   scene.onclose = () => {
+    window.removeEventListener('blur',cancelGesture)
     if (scene.open) return
+    meter.onlostpointercapture = null
     hidePreview()
     scene.onkeydown = null
     scene.onpointerdown = scene.onpointermove = scene.onpointerup = scene.onpointercancel = null
