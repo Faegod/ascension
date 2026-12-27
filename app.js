@@ -1,4 +1,5 @@
 import {KEY, LIMIT, journey, serialize} from './progress.js'
+import {progressStore} from './storage.js'
 
 const $ = id => document.getElementById(id)
 const all = selector => document.querySelectorAll(selector)
@@ -13,7 +14,7 @@ const duration = minutes => minutes + ' min'
 const byId = id => days.find(d => d.id === id)
 const escape = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 let days, ranks, track, done = new Set(), state, shown, toastTimer, lastAction, lastChange = -Infinity
-let unavailable = false
+let store, saving = false
 const load = async url => {
   const response = await fetch(url)
   if (!response.ok) throw Error()
@@ -63,6 +64,7 @@ function showArt(rank) {
   box.append(picture)
   img.src = new URL(rank.desktopImage,manifest).href
   document.body.dataset.rank = rank.rank
+  document.body.dataset.palette = rank.uiPalette
 }
 function progress() {
   const {count, current, rank, percent, cycle, xp, level} = state
@@ -176,20 +178,21 @@ function toTop(saveMap = false) {
   $('missao').focus({preventScroll:true})
   window.scrollTo({top:0,behavior:'instant'})
 }
-function update(set) {
-  done = set
+async function update(edits, replacement) {
+  if (saving) return false
+  saving = true
+  $('missao').setAttribute('aria-busy','true')
+  let ok
   try {
-    localStorage.setItem(KEY,serialize(done))
-    if (unavailable) {
-      unavailable = false
-      $('notice').hidden = true
-    }
-  } catch {
-    unavailable = true
-    warning('Não foi possível salvar neste navegador. Exporte seu progresso antes de sair.')
+    ok = await store.save(edits, replacement)
+  } finally {
+    saving = false
+    $('missao').removeAttribute('aria-busy')
   }
+  done = store.done
   render()
   toTop()
+  return ok
 }
 function render() {
   state = track.measure(done)
@@ -197,20 +200,20 @@ function render() {
   mission(state.current)
   atlas()
 }
-function toggle(d, action='revert') {
+async function toggle(d, action='revert') {
   const now = performance.now()
-  if (!d?.minutes || (action === lastAction && now - lastChange < 650)) return
+  if (saving || !d?.minutes || (action === lastAction && now - lastChange < 650)) return
   lastAction = action
   lastChange = now
   const before = state
-  const next = new Set(done)
-  const undo = next.delete(d.id)
-  if (!undo) next.add(d.id)
-  update(next)
+  const undo = done.has(d.id)
+  if (!await update([[d.id,!undo]])) return
   const rest = days[d.day]?.minutes === 0 ? ' · Dia '+pad(d.day+1)+' de descanso' : ''
   const promoted = state.rank !== before.rank ? ' · Rank '+state.rank.rank+' — '+state.rank.title : ''
   const first = state.cycle === 12 && before.cycle < 12 ? ' · 12/12 · Desbravador' : ''
-  const earned = state.xp - before.xp
+  const without = new Set(done)
+  without.delete(d.id)
+  const earned = state.xp - track.measure(without).xp
   inform('Dia '+pad(d.day)+(undo?' desfeito':' concluído · +'+earned+' XP'+rest+promoted+first),!undo)
   if (!undo && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     $('fill').animate([{boxShadow:'0 0 16px 3px var(--glow)'},{boxShadow:'none'}],700)
@@ -218,7 +221,7 @@ function toggle(d, action='revert') {
 }
 function transfer() {
   const dialog = $('recover')
-  let pending, confirm = false
+  let pending, confirm = false, snapshot
   const prompt = () => {
     txt('load-heading',confirm?'Substituir progresso?':pending.size+' de 155 missões')
     const total = new Set([...done,...pending]).size
@@ -227,16 +230,19 @@ function transfer() {
       'Você já concluiu '+done.size+'. Ao mesclar, ficará com '+total+' missões únicas.')
     txt('replace',confirm?'Confirmar substituição':'Substituir')
     $('merge').hidden = confirm
+    $('original').hidden = !store.volatile || store.snapshot == null
     if (confirm) $('cancel').focus()
   }
   $('cancel').onclick = () => dialog.close()
   window.addEventListener('storage',e => {
-    if (e.key !== KEY || !e.newValue) return
+    if (e.key !== KEY || !e.newValue || saving) return
     try {
       const previous = shown
       const browsing = previous && previous !== state.current
       const stepsOpen = !$('steps').hidden
-      done = track.read(e.newValue)
+      if (!store.refresh()) return
+      if (serialize(store.done) === serialize(done) && !dialog.open) return
+      done = store.done
       render()
       if (browsing) mission(previous)
       if (stepsOpen && shown === previous) {
@@ -253,15 +259,18 @@ function transfer() {
       warning('Dados inválidos em outra aba. Seu progresso nesta página foi mantido.')
     }
   })
-  all('[data-export]').forEach(el => el.onclick = () => {
+  function download(text, filename) {
     const a = document.createElement('a')
-    a.download = 'ascension-progresso.json'
-    a.href = URL.createObjectURL(new Blob([serialize(done)],{type:'application/json'}))
+    a.download = filename
+    a.href = URL.createObjectURL(new Blob([text],{type:'application/json'}))
     document.body.append(a)
     a.click()
     a.remove()
     setTimeout(()=>URL.revokeObjectURL(a.href),30000)
-  })
+  }
+  all('[data-export]').forEach(el => el.onclick = () =>
+    download(serialize(done),'ascension-progresso.json'))
+  $('original').onclick = () => download(store.snapshot,'ascension-original.json')
   all('[data-import]').forEach(el => el.onclick = () => $('file').click())
   $('file').onchange = async e => {
     const file = e.target.files[0]
@@ -278,14 +287,18 @@ function transfer() {
       inform('Arquivo inválido. Seu progresso foi mantido.')
     }
   }
-  const apply = set => {
+  const apply = async replace => {
     dialog.close()
-    update(set)
-    inform('Progresso importado · '+set.size+' de 155 missões')
+    const ok = replace
+      ? await update([], {ids:pending,snapshot})
+      : await update([...pending].map(id=>[id,true]))
+    if (!ok) return inform('Substituição cancelada. Confira o histórico e importe novamente.')
+    inform('Progresso importado · '+done.size+' de 155 missões')
   }
-  $('merge').onclick = () => apply(new Set([...done,...pending]))
+  $('merge').onclick = () => apply(false)
   $('replace').onclick = () => {
-    if (confirm) return apply(pending)
+    if (confirm) return apply(true)
+    snapshot = store.snapshot
     confirm = true
     prompt()
   }
@@ -314,7 +327,26 @@ function bind() {
     if (open) $('title').scrollIntoView({block:'start'})
     else toTop()
   }
-  $('finish').onclick = () => toggle(shown,'mission')
+  // A different tab can advance the reused button between press and release.
+  const finish = $('finish')
+  let pressed
+  const remember = () => {
+    pressed = {day:shown, complete:done.has(shown?.id)}
+  }
+  finish.onpointerdown = remember
+  finish.onpointercancel = () => { pressed = null }
+  finish.onkeydown = e => {
+    if (!e.repeat && (e.key === ' ' || e.key === 'Enter')) remember()
+  }
+  finish.onclick = () => {
+    const intent = pressed
+    pressed = null
+    if (intent && (shown !== intent.day || done.has(shown?.id) !== intent.complete)) {
+      inform('O progresso mudou em outra aba. Confira a missão antes de continuar.')
+      return
+    }
+    toggle(shown,'mission')
+  }
   $('undo').onclick = () => toggle(byId([...done].at(-1)))
   toast.querySelector('.x').onclick = () => toast.hidden = true
   all('[data-open]').forEach(b => b.onclick = () => {
@@ -334,13 +366,16 @@ function bind() {
 async function start() {
   ;[days,ranks] = await Promise.all([load('./roadmap.json'),load(manifest)])
   track = journey(days,ranks)
-  try {
-    const raw = localStorage.getItem(KEY)
-    if (raw !== null) done = track.read(raw)
-  } catch {
-    unavailable = true
-    warning('Não foi possível recuperar os dados locais. Importe um arquivo ou exporte sua sessão antes de sair.')
-  }
+  store = progressStore(track.read, message => {
+    $('notice').hidden = !message
+    txt('notice',message)
+  })
+  done = store.done
+  window.addEventListener('beforeunload',e => {
+    if (!saving && !store.volatile) return
+    e.preventDefault()
+    e.returnValue = true
+  })
   render()
   bind()
   if (location.hash === '#mapa') $('mapa').scrollIntoView()

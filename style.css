@@ -7,9 +7,12 @@
   font:500 100%/1.6 Manrope,system-ui,sans-serif;
   background:var(--bg);color:var(--ink);scroll-padding:12px;
 }
-[data-rank="C"],[data-rank="B"]{--ice:#90e4ff;--glow:#65c9ff}
-[data-rank="A"],[data-rank="S"]{--ice:#b4beff;--glow:#918aff}
-[data-rank="Nacional"],[data-rank="Monarca"]{--ice:#c4b5ff;--glow:#8865ff}
+/* uiPalette in the manifest pairs adjacent ranks for text contrast.
+   The artwork retains its individual primary and secondary colors. */
+[data-palette="frost"]{--ice:#92caff;--glow:#429dff}
+[data-palette="cyan"]{--ice:#90e4ff;--glow:#65c9ff}
+[data-palette="iris"]{--ice:#b4beff;--glow:#918aff}
+[data-palette="violet"]{--ice:#c4b5ff;--glow:#8865ff}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body,h1,h2,h3,p,ol{margin:0}
@@ -159,7 +162,13 @@ dialog .x{position:absolute;top:8px;right:8px}
 #ranks span{font:470 1.1rem var(--serif);padding-top:.3em}
 #ranks .here,#undo{color:var(--ice)}
 .toast{position:fixed;z-index:5;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:94%;padding:6px 6px 6px 1.2rem;font-size:.94rem;gap:.8rem}
-#undo{font-weight:750}
+#undo{font-weight:750;flex:none;min-width:44px;white-space:nowrap}
+#message{min-width:0}
+#original{color:var(--ice);text-decoration:underline}
+@media(max-width:340px){
+ .toast{flex-wrap:wrap;justify-content:flex-end;gap:4px 14px}
+ #message{flex-basis:100%}
+}
 @media(hover:hover){
   button:hover,a:hover,summary:hover,#weeks a:hover{color:var(--ice)}
   .btn:hover{background:#223049;border-color:var(--ice)}
