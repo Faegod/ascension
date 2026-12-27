@@ -1,4 +1,4 @@
-import {KEY, LIMIT, REVIEW_XP, journey, serialize} from './progress.js'
+import {KEY, LIMIT, REVIEW_XP, LEVEL_XP, journey, serialize} from './progress.js'
 import {progressStore} from './storage.js'
 
 const $ = id => document.getElementById(id)
@@ -69,7 +69,15 @@ function showArt(rank) {
 }
 function refreshScore() {
   state = track.measure(done,store.reviews)
-  const {count,xp,level,reviewXp} = state
+  const {count,xp,level,reviewXp,remaining} = state
+  const meter = $('xp-meter')
+  const label = remaining ? 'Faltam '+num(remaining)+' XP' : 'Nível máximo'
+  txt('xp-level','Nível '+pad(level))
+  txt('xp-remaining',label)
+  meter.setAttribute('aria-valuemax',LEVEL_XP)
+  meter.setAttribute('aria-valuenow',LEVEL_XP-remaining)
+  meter.setAttribute('aria-valuetext','Nível '+level+' · '+label+(remaining?' para o nível '+(level+1):''))
+  meter.style.setProperty('--earned',(LEVEL_XP-remaining)*100/LEVEL_XP+'%')
   txt('level','Nível ' + pad(level))
   txt('xp',num(xp) + ' XP')
   document.querySelector('.stats').setAttribute('aria-label','Nível '+pad(level)+' '+num(xp)+' XP · Progresso e backup')

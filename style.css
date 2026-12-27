@@ -105,6 +105,11 @@ h1.long{font-size:clamp(2.65rem,4.2vw,5.25rem)}
 .rank span:before,.rank span:after{position:absolute;top:50%;left:-18px;content:"";width:6px;height:6px;transform:translateY(-50%) rotate(45deg);background:var(--ice);box-shadow:0 0 8px var(--glow)}
 .rank span:after{left:auto;right:-17px}
 #name{font-size:clamp(1.85rem,2.75vw,3.55rem);margin-top:.36em;letter-spacing:-.02em;color:#f6f8ff}
+.xp-track{width:min(258px,34vw);margin:12px auto 0;font-size:.82rem;font-weight:650;font-variant-numeric:tabular-nums;color:var(--ink);text-shadow:0 1px 4px #000,0 0 10px #000}
+.xp-track>div:first-child{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap}
+#xp-level{color:var(--ice)}
+#xp-meter{height:4px;margin-top:6px;background:#344258;border-radius:3px;box-shadow:0 0 0 1px #0007}
+#xp-meter:before{content:"";display:block;height:100%;width:var(--earned,0%);border-radius:inherit;background:linear-gradient(90deg,var(--glow),var(--ice));box-shadow:0 0 9px var(--glow)}
 .review-links{display:flex;align-items:center;flex-wrap:wrap;width:fit-content;border-top:1px solid var(--fine);margin-top:8px;color:var(--soft);font-size:.91rem;font-weight:600;column-gap:1.45em}
 #quick-toggle{font-weight:750;color:var(--ice)}
 #quick-panel{max-width:600px;padding:0 clamp(12px,2vw,22px) 16px;margin:4px 0 20px;background:linear-gradient(135deg,#131e30f7,#090e19fa);border:1px solid var(--edge);border-radius:7px;color:var(--soft);font-size:.94rem}
@@ -227,7 +232,8 @@ dialog .x{position:absolute;top:8px;right:8px}
  [data-rank="Monarca"] .hero{--cover:clamp(380px,110vw,640px)}
  .art:after{background:linear-gradient(180deg,#07090fd9 0%,#07090f38 20%,transparent 38%,#07090f1a 56%,#07090fc7 82%,var(--bg) 100%)}
  .scene{display:block;padding:0;flex:none}
- #identity{display:flex;flex-direction:column;justify-content:end;position:static;transform:none;height:calc(var(--cover) - 64px);padding-bottom:24px}
+ #identity{display:flex;flex-direction:column;justify-content:end;position:static;transform:none;height:calc(var(--cover) - 64px);padding-bottom:16px}
+ .xp-track{width:min(238px,100%);font-size:.78rem;margin-top:8px}
  .rank{font-size:.69rem}
  #name{font-size:min(1.75rem,9vw);margin-top:7px}
  #missao{width:100%;max-width:none;padding-top:11px}
