@@ -268,6 +268,13 @@ dialog .x{position:absolute;top:8px;right:8px}
  .actions{grid-template-columns:1fr}
  .brand img{display:none}
 }
+.recall{padding:0 0 0 clamp(14px,2vw,24px);border-left:2px solid var(--ice);margin:6px 0 22px}
+.recall .caption{font-size:clamp(.7rem,3vw,.75rem);letter-spacing:.075em}
+.recall p{white-space:pre-line}
+#steps .recall h2{margin:10px 0;font-size:clamp(1.5rem,2vw,1.9rem)}
+.recall summary{display:inline-flex;width:auto;gap:.5rem;min-height:44px;padding:6px 0;border:0;color:var(--ice);font-weight:700;margin-top:4px}
+.recall summary:hover{text-decoration:underline;text-underline-offset:4px}
+.recall details p{padding:12px 0 4px;border-top:1px solid var(--fine);color:var(--ink)}
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }

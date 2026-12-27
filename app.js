@@ -95,11 +95,22 @@ function progress() {
   $('ranks').innerHTML = ranks.map(r => '<li class="'+(rank===r?'here':'')+'"><b>'+r.rank+'</b> <span lang="en">'+r.title+'</span> '+(rank===r?'Atual':r.requiredProgress+'%')+'</li>').join('')
 }
 function renderSteps(d) {
-  const steps = d.steps.map(([minutes,text]) => '<li><b>'+duration(minutes)+'</b><span>'+escape(text)+'</span></li>').join('')
+  const r = d.review
+  const recall = r ? `<section class="recall" aria-labelledby="recall-title">
+    <div class="caption">Revisão ${r.round} de 2 · Sobre o dia ${pad(r.source)} · ${duration(r.minutes)}</div>
+    <h2 id="recall-title">${escape(r.title)}</h2>
+    <p><b>Responda de memória.</b> ${escape(r.question)}</p>
+    <details><summary>Conferir resposta${icon('arrow')}</summary><p>${escape(r.answer)}</p></details>
+  </section>` : ''
+  // A revisão ocupa o início do primeiro bloco, dentro do tempo da missão.
+  const steps = d.steps.map(([minutes,text],i) => {
+    const remaining = i === 0 && r ? minutes - r.minutes : minutes
+    return '<li><b>'+duration(remaining)+'</b><span>'+escape(text)+'</span></li>'
+  }).join('')
   const links = d.links.map(({url,label,section,en},i) =>
     '<a target="_blank" rel="noopener noreferrer" href="'+escape(url)+'"><span><b>'+(i?'':'Principal · ')+escape(label)+(en?' · EN':'')+'</b>'+escape(section)+'</span>'+icon('up')+'</a>').join('')
   const pause = d.minutes >= 90 ? '<small>Se quiser, faça uma pausa antes da revisão final.</small>' : ''
-  $('steps').innerHTML = '<ol>'+steps+'</ol>'+pause+'<h2>Materiais de estudo</h2>'+links
+  $('steps').innerHTML = recall+'<ol>'+steps+'</ol>'+pause+'<h2>Materiais de estudo</h2>'+links
   $('intro').innerHTML = '<b>Se tiver 10 min</b> '+escape(d.short)
 }
 function mission(d) {
@@ -123,6 +134,7 @@ function mission(d) {
     txt('intro',final?'Você completou os nove capítulos e alcançou o Rank Monarca. Releia qualquer missão pelo mapa.':'Uma pausa no percurso. Retome quando quiser, sem perder seu progresso.')
     return
   }
+  if ($('guide-label')) txt('guide-label',d.review?'Passos e revisão':'Passos e apoio')
   txt('subject',d.subject)
   txt('time',duration(d.minutes))
   txt('intro',d.intro || d.steps[0][1])
