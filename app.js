@@ -85,10 +85,11 @@ function showRankScene(from, rank, mode='promotion') {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   meter.hidden = !sequence
   const preview = $('scene-preview')
-  let hold, suppressClick, previewButton
+  let hold, suppressClick, previewButton, keyboardPreview
   function hidePreview() {
     clearTimeout(hold?.timer)
-    if (hold?.resume && scene.open && scene.classList.contains('paused')) resume()
+    if ((hold?.resume || keyboardPreview?.resume) && scene.open && scene.classList.contains('paused')) resume()
+    keyboardPreview = null
     previewButton?.classList.remove('previewing')
     hold = previewButton = null
     preview.hidden = true
@@ -110,21 +111,29 @@ function showRankScene(from, rank, mode='promotion') {
     preview.style.setProperty('--anchor','calc('+(rect.left+rect.width/2)+'px - var(--half))')
     preview.hidden = false
   }
+  function previewWithKeyboard(button,r) {
+    if (!keyboardPreview) {
+      keyboardPreview = {resume: !scene.classList.contains('paused')}
+      if (keyboardPreview.resume) pause.click()
+    }
+    showPreview(button,r)
+  }
   hidePreview()
   const segments = sequence ? playlist.map((r,i) => {
     const button = document.createElement('button')
     button.type = 'button'
     button.setAttribute('aria-label','Ir à cena '+(i+1)+' de '+playlist.length+' · Rank '+r.rank+' · '+r.title)
     button.onpointerenter = e => {
-      if (e.pointerType==='mouse' && !hold) showPreview(button,r)
+      if (e.pointerType==='mouse' && !hold && !keyboardPreview) showPreview(button,r)
     }
     button.onpointerleave = e => {
-      if (e.pointerType==='mouse' && !hold && previewButton===button) hidePreview()
+      if (e.pointerType==='mouse' && !hold && !keyboardPreview && previewButton===button) hidePreview()
     }
     button.onfocus = () => {
-      if (!hold && button.matches(':focus-visible')) showPreview(button,r)
+      if (!hold && button.matches(':focus-visible')) previewWithKeyboard(button,r)
     }
-    button.onblur = () => {
+    button.onblur = e => {
+      if (keyboardPreview && meter.contains(e.relatedTarget)) return
       if (previewButton===button && !hold) hidePreview()
     }
     button.oncontextmenu = e => {
@@ -223,7 +232,7 @@ function showRankScene(from, rank, mode='promotion') {
     if (!mouse && e.pointerType!=='touch') return
     touch = null
     if (hold) suppressClick = hold.button
-    if (!mouse) hidePreview()
+    if (!mouse || keyboardPreview) hidePreview()
     if (!e.isPrimary) return
     const button = e.target.closest('#scene-progress button')
     if (button) {
@@ -295,7 +304,24 @@ function showRankScene(from, rank, mode='promotion') {
   scene.onkeydown = sequence ? event => {
     if (!scene.open || event.defaultPrevented || event.isComposing ||
         event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-    if (event.key===' ' && meter.contains(event.target)) return
+    if (event.key==='ArrowDown' && !meter.contains(event.target) && !hold) {
+      event.preventDefault()
+      segments[index].focus({preventScroll:true})
+      previewWithKeyboard(segments[index],playlist[index])
+      return
+    }
+    if (meter.contains(event.target)) {
+      if (event.key===' ') return
+      if (event.key==='ArrowLeft' || event.key==='ArrowRight') {
+        event.preventDefault()
+        if (hold) return
+        const step = event.key==='ArrowLeft' ? -1 : 1
+        const target = Math.max(0,Math.min(segments.length-1,segments.indexOf(event.target)+step))
+        segments[target].focus({preventScroll:true})
+        previewWithKeyboard(segments[target],playlist[target])
+        return
+      }
+    }
     const control = event.key==='ArrowLeft' ? prev :
       event.key==='ArrowRight' ? next : event.key===' ' ? pause : null
     if (!control) return
