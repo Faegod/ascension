@@ -77,7 +77,7 @@ function showRankScene(from, rank, mode='promotion') {
   const playlist = sequence ? ranks.slice(1,ranks.indexOf(state.rank)+1) : [rank]
   scene.classList.remove('paused')
   const pause = $('scene-pause'), next = $('scene-next'), prev = $('scene-prev')
-  let index = 0, remaining, started, swipe
+  let index = 0, remaining, started, touch
   const canSwipe = sequence && playlist.length>1
   scene.classList.toggle('swipeable',canSwipe)
   $('sequence-controls').hidden = !sequence
@@ -89,7 +89,7 @@ function showRankScene(from, rank, mode='promotion') {
     rankTimer = setTimeout(()=>move(1),remaining)
   }
   function play() {
-    swipe = null
+    touch = null
     const paused = scene.classList.contains('paused')
     drawRankScene(index ? playlist[index-1] : from,playlist[index],mode!=='promotion')
     txt('scene-count',(index+1)+' / '+playlist.length)
@@ -112,19 +112,26 @@ function showRankScene(from, rank, mode='promotion') {
   }
   prev.onclick = () => move(-1)
   next.onclick = () => move(1)
-  scene.onpointerdown = canSwipe ? e => {
+  scene.onpointerdown = sequence ? e => {
     if (e.pointerType!=='touch') return
-    swipe = null
-    if (!e.isPrimary || e.target.closest('button,#sequence-controls') ||
-        e.clientX<22 || e.clientX>innerWidth-22) return
-    swipe = {id:e.pointerId,x:e.clientX,y:e.clientY}
+    touch = null
+    if (!e.isPrimary || e.target.closest('button,#sequence-controls')) return
+    touch = {id:e.pointerId,x:e.clientX,y:e.clientY,start:e.timeStamp,moved:false}
   } : null
-  scene.onpointercancel = () => { swipe = null }
-  scene.onpointerup = canSwipe ? e => {
-    if (e.pointerId!==swipe?.id) return
-    const dx = e.clientX-swipe.x, dy = e.clientY-swipe.y
-    swipe = null
-    if (Math.abs(dx)<48 || Math.abs(dx)<=1.5*Math.abs(dy)) return
+  scene.onpointermove = sequence ? e => {
+    if (e.pointerId===touch?.id && Math.hypot(e.clientX-touch.x,e.clientY-touch.y)>10) touch.moved = true
+  } : null
+  scene.onpointercancel = () => { touch = null }
+  scene.onpointerup = sequence ? e => {
+    if (!scene.open || e.pointerId!==touch?.id) return
+    const {x,y,start,moved} = touch
+    touch = null
+    const dx = e.clientX-x, dy = e.clientY-y
+    if (!moved && Math.hypot(dx,dy)<=10 && e.timeStamp-start<=350) {
+      pause.click()
+      return
+    }
+    if (!canSwipe || x<22 || x>innerWidth-22 || Math.abs(dx)<48 || Math.abs(dx)<=1.5*Math.abs(dy)) return
     // Only the explicit finish control can end the sequence manually by advancing.
     if (dx<0 && index===playlist.length-1) return
     move(dx<0 ? 1 : -1)
@@ -149,7 +156,7 @@ function showRankScene(from, rank, mode='promotion') {
   scene.onclose = () => {
     if (scene.open) return
     scene.onkeydown = null
-    scene.onpointerdown = scene.onpointerup = scene.onpointercancel = null
+    scene.onpointerdown = scene.onpointermove = scene.onpointerup = scene.onpointercancel = null
     scene.classList.remove('swipeable')
     clearTimeout(rankTimer)
     art.replaceChildren()
@@ -249,7 +256,8 @@ function progress() {
   const unlocked = ranks.indexOf(rank)
   $('replay-hint').hidden = unlocked > 0
   $('play-all').hidden = unlocked < 1
-  $('swipe-hint').hidden = unlocked < 2
+  $('swipe-hint').hidden = unlocked < 1
+  $('swipe-help').hidden = unlocked < 2
   txt('scene-total',unlocked+(unlocked===1?' cena':' cenas'))
   $('ranks').innerHTML = ranks.map((r,i) => {
     const replay = i>0 && i<=unlocked ? `<button data-replay="${r.id}" aria-haspopup="dialog" aria-label="Rever evolução para o rank ${r.rank}">
