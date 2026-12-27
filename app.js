@@ -67,14 +67,27 @@ function showArt(rank) {
   document.body.dataset.rank = rank.rank
   document.body.dataset.palette = rank.uiPalette
 }
-let rankTimer
+let rankTimer, progressFrame
 function showRankScene(from, rank, mode='promotion') {
   const sequence = mode==='sequence'
   const scene = $('rank-up'), art = $('rise-art')
   if (scene.open) return
   clearTimeout(rankTimer)
+  cancelAnimationFrame(progressFrame)
   dismissLevel()
   const playlist = sequence ? ranks.slice(1,ranks.indexOf(state.rank)+1) : [rank]
+  const duration = 3800
+  const meter = $('scene-progress')
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  meter.hidden = !sequence
+  const segments = sequence ? playlist.map(r => {
+    const part = document.createElement('span')
+    part.setAttribute('role','progressbar')
+    part.setAttribute('aria-label','Evolução para o rank '+r.rank)
+    part.append(document.createElement('i'))
+    return part
+  }) : []
+  meter.replaceChildren(...segments)
   scene.classList.remove('paused')
   const pause = $('scene-pause'), next = $('scene-next'), prev = $('scene-prev')
   let index = 0, remaining, started, touch
@@ -82,10 +95,24 @@ function showRankScene(from, rank, mode='promotion') {
   scene.classList.toggle('swipeable',canSwipe)
   $('sequence-controls').hidden = !sequence
   txt('scene-exit',sequence?'Sair':'Pular')
+  function fill(part, fraction) {
+    const percent = Math.floor(fraction*100)
+    part.firstChild.style.transform = 'scaleX('+fraction+')'
+    if (part.getAttribute('aria-valuenow')!==String(percent)) part.setAttribute('aria-valuenow',percent)
+  }
+  function drawProgress() {
+    if (!sequence || !scene.open) return
+    const paused = scene.classList.contains('paused')
+    const left = paused ? remaining : Math.max(0,remaining-(performance.now()-started))
+    const fraction = 1-left/duration
+    fill(segments[index],reduced.matches ? Math.floor(fraction*4)/4 : fraction)
+    if (!paused && left>0) progressFrame = requestAnimationFrame(drawProgress)
+  }
   function resume() {
     scene.classList.remove('paused')
     pause.querySelector('span').textContent = 'Pausar'
     started = performance.now()
+    drawProgress()
     rankTimer = setTimeout(()=>move(1),remaining)
   }
   function play() {
@@ -98,14 +125,21 @@ function showRankScene(from, rank, mode='promotion') {
     next.querySelector('span').textContent = index===playlist.length-1?'Finalizar':'Próxima'
     if (!scene.open) scene.showModal()
     // When navigating while paused, show the revealed portrait, not the black opening frame.
-    const offset = paused ? 1900 : 0
+    const offset = paused ? duration/2 : 0
     for (const animation of scene.getAnimations({subtree:true})) animation.currentTime = offset
-    remaining = 3800 - offset
-    if (!paused) resume()
+    remaining = duration - offset
+    segments.forEach((part,i)=>{
+      if (i===index) part.setAttribute('aria-current','step')
+      else part.removeAttribute('aria-current')
+      fill(part,i<index?1:0)
+    })
+    if (paused) drawProgress()
+    else resume()
   }
   function move(step) {
     if (!scene.open || index+step<0) return
     clearTimeout(rankTimer)
+    cancelAnimationFrame(progressFrame)
     index += step
     if (index === playlist.length) scene.close()
     else play()
@@ -141,6 +175,8 @@ function showRankScene(from, rank, mode='promotion') {
     clearTimeout(rankTimer)
     remaining = Math.max(0,remaining-(performance.now()-started))
     scene.classList.add('paused')
+    cancelAnimationFrame(progressFrame)
+    drawProgress()
     pause.querySelector('span').textContent = 'Continuar'
   }
   // Keep Enter, Tab and Escape native to the buttons and modal dialog.
@@ -159,6 +195,8 @@ function showRankScene(from, rank, mode='promotion') {
     scene.onpointerdown = scene.onpointermove = scene.onpointerup = scene.onpointercancel = null
     scene.classList.remove('swipeable')
     clearTimeout(rankTimer)
+    cancelAnimationFrame(progressFrame)
+    meter.replaceChildren()
     art.replaceChildren()
     scene.classList.remove('paused')
   }
