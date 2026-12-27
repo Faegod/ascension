@@ -2,6 +2,9 @@ import {KEY, LIMIT, REVIEW_XP, LEVEL_XP, journey, serialize} from './progress.js
 import {progressStore} from './storage.js'
 
 const $ = id => document.getElementById(id)
+const hintsKey = KEY+'.thumbnailHints'
+let hintsEnabled = true
+try { hintsEnabled = localStorage.getItem(hintsKey)!=='off' } catch {}
 const all = selector => document.querySelectorAll(selector)
 const pad = n => String(n).padStart(2,'0')
 const num = n => n.toLocaleString('pt-BR')
@@ -88,17 +91,33 @@ function showRankScene(from, rank, mode='promotion') {
   const hints = $('scene-hints')
   const touchHints = $('touch-hints')
   const mouseHints = $('mouse-hints')
+  const toggleHints = $('toggle-hints')
   mouseHints.classList.toggle('single',playlist.length===1)
   let hold, suppressClick, previewButton, keyboardPreview
+  function updateHints() {
+    const visible = hintsEnabled && !!previewButton
+    hints.hidden = !(visible && keyboardPreview)
+    touchHints.hidden = !(visible && hold && !hold.mouse)
+    mouseHints.hidden = !(visible && !keyboardPreview && (!hold || hold.mouse))
+  }
+  function renderToggle() {
+    toggleHints.setAttribute('aria-pressed',String(hintsEnabled))
+    toggleHints.title = (hintsEnabled ? 'Ocultar' : 'Mostrar')+' dicas das miniaturas (H)'
+  }
+  renderToggle()
+  toggleHints.onclick = () => {
+    hintsEnabled = !hintsEnabled
+    renderToggle()
+    updateHints()
+    try { localStorage.setItem(hintsKey,hintsEnabled ? 'on' : 'off') } catch {}
+  }
   function hidePreview() {
     clearTimeout(hold?.timer)
     if ((hold?.resume || keyboardPreview?.resume) && scene.open && scene.classList.contains('paused')) resume()
     keyboardPreview = null
-    hints.hidden = true
-    touchHints.hidden = true
-    mouseHints.hidden = true
     previewButton?.classList.remove('previewing')
     hold = previewButton = null
+    updateHints()
     preview.hidden = true
   }
   function showPreview(button,r) {
@@ -108,10 +127,10 @@ function showRankScene(from, rank, mode='promotion') {
       mouseHints.classList.toggle('pressed',!!hold)
       txt('mouse-select',hold ? 'Solte para selecionar' : 'Clique para selecionar')
     }
-    mouseHints.hidden = !mouse
-    if (previewButton===button) return
+    if (previewButton===button) return updateHints()
     previewButton?.classList.remove('previewing')
     previewButton = button
+    updateHints()
     button.classList.add('previewing')
     preview.dataset.palette = r.uiPalette
     const thumbnail = new Image()
@@ -129,7 +148,6 @@ function showRankScene(from, rank, mode='promotion') {
     if (!keyboardPreview) {
       const returnTo = origin?.matches?.('button:enabled') && scene.contains(origin) && !meter.contains(origin) ? origin : pause
       keyboardPreview = {resume: !scene.classList.contains('paused'), returnTo}
-      hints.hidden = false
       if (keyboardPreview.resume) pause.click()
     }
     showPreview(button,r)
@@ -204,6 +222,7 @@ function showRankScene(from, rank, mode='promotion') {
     if (index===0 && document.activeElement===prev) pause.focus({preventScroll:true})
     prev.disabled = index===0
     next.querySelector('span').textContent = index===playlist.length-1?'Finalizar':'Próxima'
+    next.classList.toggle('finish',index===playlist.length-1)
     if (!scene.open) scene.showModal()
     // When navigating while paused, show the revealed portrait, not the black opening frame.
     const offset = paused ? duration/2 : 0
@@ -235,7 +254,6 @@ function showRankScene(from, rank, mode='promotion') {
   function previewSegment(target) {
     clearTimeout(hold.timer)
     if (!hold.mouse) {
-      touchHints.hidden = false
       touchHints.classList.toggle('single',!canSwipe)
       const release = hold.dragging ? 'Solte para selecionar' : 'Solte para fechar a prévia'
       if ($('touch-release').textContent!==release) txt('touch-release',release)
@@ -327,6 +345,12 @@ function showRankScene(from, rank, mode='promotion') {
     if (!scene.open || event.defaultPrevented || event.isComposing ||
         event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     const inMeter = meter.contains(event.target)
+    if (event.key.toLowerCase()==='h') {
+      event.preventDefault()
+      if (!event.repeat) toggleHints.click()
+      return
+    }
+    if (event.target===toggleHints && event.key===' ') return
     if (event.key==='Escape') {
       if (event.repeat || keyboardPreview || hold) event.preventDefault()
       if (event.repeat || (!keyboardPreview && !hold)) return
