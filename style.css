@@ -193,6 +193,11 @@ dialog .x{position:absolute;top:8px;right:8px}
 #play-all svg{fill:currentColor;stroke:none;width:1em}
 #play-all span{margin-left:auto;color:var(--soft);font-size:.85em}
 #play-all:hover{border-color:var(--ice)}
+#rank-up.swipeable{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+#swipe-hint{font-size:.81rem;margin:-4px 0 14px;color:var(--soft)}
+@media not all and (any-pointer:coarse){
+ #swipe-hint{display:none}
+}
 #sequence-controls{position:absolute;top:max(12px,env(safe-area-inset-top));left:4%;display:flex;align-items:center;gap:1em;padding:0 12px;background:#07090fd9;font-size:clamp(.78rem,3vw,.9rem);border-radius:4px}
 #scene-count{color:var(--ice);font-weight:750;font-variant-numeric:tabular-nums}
 #sequence-controls button:enabled:hover{color:var(--ice)}
