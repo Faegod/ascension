@@ -446,6 +446,7 @@ nav [data-open=reviews]{-webkit-tap-highlight-color:transparent}
 #scene-progress button{position:relative;flex:1;min-width:0;align-items:flex-start;padding:9px clamp(2px,.3vw,5px) 0;outline-offset:-2px}
 #scene-progress span{flex:1;height:4px;border-radius:4px;background:#425069cc;box-shadow:0 0 0 1px #05091488}
 #scene-progress button{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#scene-progress button.previewing span{outline:1px solid var(--ice);outline-offset:2px}
 #scene-preview{position:absolute;pointer-events:none;top:calc(max(12px,env(safe-area-inset-top)) + 92px);--half:min(112px,29vw);width:calc(2 * var(--half));left:clamp(10px,var(--anchor),100% - 2 * var(--half) - 10px);border:1px solid var(--ice);border-radius:7px;overflow:hidden;background:#0a101d;box-shadow:0 10px 30px #000a,0 0 14px #0006}
 #scene-preview img{display:block;width:100%;height:min(128px,31vh);object-fit:cover;object-position:68% 16%}
 #scene-preview div{display:grid;gap:4px;padding:9px 12px;background:linear-gradient(115deg,#172338,#090e18)}

@@ -88,12 +88,16 @@ function showRankScene(from, rank, mode='promotion') {
   let hold, suppressClick, previewButton
   function hidePreview() {
     clearTimeout(hold?.timer)
+    if (hold?.resume && scene.open && scene.classList.contains('paused')) resume()
+    previewButton?.classList.remove('previewing')
     hold = previewButton = null
     preview.hidden = true
   }
   function showPreview(button,r) {
-    if (!scene.open || !button.isConnected) return
+    if (!scene.open || !button.isConnected || previewButton===button) return
+    previewButton?.classList.remove('previewing')
     previewButton = button
+    button.classList.add('previewing')
     preview.dataset.palette = r.uiPalette
     const thumbnail = new Image()
     thumbnail.alt = ''
@@ -128,7 +132,7 @@ function showRankScene(from, rank, mode='promotion') {
     }
     button.onclick = e => {
       hidePreview()
-      if (suppressClick===button && e.detail!==0) return
+      if (suppressClick && e.detail!==0) return
       move(i-index)
     }
     const part = document.createElement('span')
@@ -198,6 +202,20 @@ function showRankScene(from, rank, mode='promotion') {
   }
   prev.onclick = () => move(-1)
   next.onclick = () => move(1)
+  function segmentAt(x) {
+    const bounds = meter.getBoundingClientRect()
+    const target = Math.floor((x-bounds.left)*segments.length/bounds.width)
+    return Math.max(0,Math.min(target,segments.length-1))
+  }
+  function previewTouch(target) {
+    clearTimeout(hold.timer)
+    suppressClick = hold.button
+    if (!scene.classList.contains('paused')) {
+      hold.resume = true
+      pause.click()
+    }
+    showPreview(segments[target],playlist[target])
+  }
   scene.onpointerdown = sequence ? e => {
     suppressClick = null
     if (e.pointerType!=='touch') return
@@ -207,10 +225,8 @@ function showRankScene(from, rank, mode='promotion') {
     if (!e.isPrimary) return
     const button = e.target.closest('#scene-progress button')
     if (button) {
-      const timer = setTimeout(()=>{
-        suppressClick = button
-        showPreview(button,playlist[segments.indexOf(button)])
-      },420)
+      if (e.isTrusted) button.setPointerCapture(e.pointerId)
+      const timer = setTimeout(()=>previewTouch(segments.indexOf(button)),420)
       hold = {id:e.pointerId,x:e.clientX,y:e.clientY,button,timer}
       return
     }
@@ -218,9 +234,17 @@ function showRankScene(from, rank, mode='promotion') {
     touch = {id:e.pointerId,x:e.clientX,y:e.clientY,start:e.timeStamp,moved:false}
   } : null
   scene.onpointermove = sequence ? e => {
-    if (e.pointerId===hold?.id && Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>10) {
-      suppressClick = hold.button
-      hidePreview()
+    if (e.pointerId===hold?.id) {
+      const dx = Math.abs(e.clientX-hold.x), dy = Math.abs(e.clientY-hold.y)
+      if (!hold.dragging && Math.max(dx,dy)<=10) return
+      if (!canSwipe || (!hold.dragging && dy>dx) || dy>60) {
+        suppressClick = hold.button
+        hidePreview()
+        return
+      }
+      hold.dragging = true
+      previewTouch(segmentAt(e.clientX))
+      return
     }
     if (e.pointerId===touch?.id && Math.hypot(e.clientX-touch.x,e.clientY-touch.y)>10) touch.moved = true
   } : null
@@ -230,7 +254,12 @@ function showRankScene(from, rank, mode='promotion') {
     hidePreview()
   }
   scene.onpointerup = sequence ? e => {
-    if (e.pointerId===hold?.id) hidePreview()
+    if (e.pointerId===hold?.id) {
+      const select = hold.dragging && Math.abs(e.clientY-hold.y)<=60
+      hidePreview()
+      if (select) move(segmentAt(e.clientX)-index)
+      return
+    }
     if (!scene.open || e.pointerId!==touch?.id) return
     const {x,y,start,moved} = touch
     touch = null
