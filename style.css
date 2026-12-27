@@ -324,6 +324,17 @@ nav [data-open=reviews]{-webkit-tap-highlight-color:transparent}
  #reviews{overflow:auto}
  #reviews #results{overflow:visible;flex:none}
 }
+.review-check{display:inline-flex;align-items:center;gap:9px;min-height:44px;cursor:pointer;font-weight:650;color:var(--ink)}
+.review-check input{width:19px;height:19px;flex:none;margin:0;accent-color:var(--ice);cursor:pointer}
+.review-check:has(:checked),.item small.finished{color:var(--ice)}
+.stage .review-check{display:flex;width:fit-content;font-size:.94rem}
+#results .review-check input:focus-visible{outline-offset:3px}
+#index-warning{color:#ffce99}
+.index-count{flex-wrap:wrap;column-gap:10px}
+@media(max-width:650px){
+ .index-count{font-size:.82rem;padding-bottom:7px}
+ #count{order:3;width:100%;font-size:.8rem}
+}
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }

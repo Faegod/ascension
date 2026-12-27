@@ -15,6 +15,7 @@ const byId = id => days.find(d => d.id === id)
 const escape = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 let days, ranks, track, done = new Set(), state, shown, toastTimer, lastAction, lastChange = -Infinity
 let store, saving = false
+let syncReviews = () => {}
 const load = async url => {
   const response = await fetch(url)
   if (!response.ok) throw Error()
@@ -191,13 +192,13 @@ function toTop(saveMap = false) {
   $('missao').focus({preventScroll:true})
   window.scrollTo({top:0,behavior:'instant'})
 }
-async function update(edits, replacement) {
+async function update(edits, replacement, reviewEdits) {
   if (saving) return false
   saving = true
   $('missao').setAttribute('aria-busy','true')
   let ok
   try {
-    ok = await store.save(edits, replacement)
+    ok = await store.save(edits, replacement, reviewEdits)
   } finally {
     saving = false
     $('missao').removeAttribute('aria-busy')
@@ -208,6 +209,7 @@ async function update(edits, replacement) {
   return ok
 }
 function render() {
+  syncReviews()
   state = track.measure(done)
   progress()
   mission(state.current)
@@ -241,6 +243,9 @@ function transfer() {
     txt('summary',confirm ?
       'Você vai trocar o progresso atual pelo arquivo de '+pending.size+' missões. Isso pode remover conclusões.' :
       'Você já concluiu '+done.size+'. Ao mesclar, ficará com '+total+' missões únicas.')
+    $('summary').textContent += pending.reviews
+      ? ' Revisões após a operação: '+(confirm ? pending.reviews.size : new Set([...store.reviews,...pending.reviews]).size)+'.'
+      : ' O arquivo não contém marcações de revisão. As atuais serão preservadas.'
     txt('replace',confirm?'Confirmar substituição':'Substituir')
     $('merge').hidden = confirm
     $('original').hidden = !store.volatile || store.snapshot == null
@@ -253,7 +258,9 @@ function transfer() {
       const previous = shown
       const browsing = previous && previous !== state.current
       const stepsOpen = !$('steps').hidden
-      if (!store.refresh()) return
+      const valid = store.refresh()
+      syncReviews()
+      if (!valid) return
       if (serialize(store.done) === serialize(done) && !dialog.open) return
       done = store.done
       render()
@@ -282,7 +289,7 @@ function transfer() {
     setTimeout(()=>URL.revokeObjectURL(a.href),30000)
   }
   all('[data-export]').forEach(el => el.onclick = () =>
-    download(serialize(done),'ascension-progresso.json'))
+    download(serialize(done,store.reviews),'ascension-progresso.json'))
   $('original').onclick = () => download(store.snapshot,'ascension-original.json')
   all('[data-import]').forEach(el => el.onclick = () => $('file').click())
   $('file').onchange = async e => {
@@ -303,8 +310,8 @@ function transfer() {
   const apply = async replace => {
     dialog.close()
     const ok = replace
-      ? await update([], {ids:pending,snapshot})
-      : await update([...pending].map(id=>[id,true]))
+      ? await update([], {ids:pending,snapshot,reviews:pending.reviews})
+      : await update([...pending].map(id=>[id,true]),undefined,Array.from(pending.reviews || [],id=>[id,true]))
     if (!ok) return inform('Substituição cancelada. Confira o histórico e importe novamente.')
     inform('Progresso importado · '+done.size+' de 155 missões')
   }
@@ -318,9 +325,40 @@ function transfer() {
 }
 function reviewIndex() {
   const dialog = $('reviews'), results = $('results')
+  const onlyPending = $('pending')
   const search = $('search'), subject = $('discipline'), group = $('group')
   const normalize = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
   let items, pending = false, previous
+  function syncItem(el) {
+    const x = items[el.dataset.index]
+    const checked = [1,2].map(n=>store.reviews.has(x.id+'-'+n))
+    const complete = checked.every(Boolean)
+    el.hidden = onlyPending.checked && complete
+    const dates = el.querySelector('small')
+    dates.textContent = [pad(x.source),...checked.map((ok,i)=>pad(i?x.second.day:x.first.day)+(ok?' ✓':''))].join(' → ')
+    dates.setAttribute('aria-label','Prática no dia '+x.source+checked.map((ok,i)=>', revisão '+(i+1)+' no dia '+(i?x.second.day:x.first.day)+(ok?' concluída':' pendente')).join(''))
+    dates.classList.toggle('finished',complete)
+    for (const box of el.querySelectorAll('[data-review]')) {
+      box.checked = store.reviews.has(box.dataset.review)
+      box.closest('.stage').hidden = onlyPending.checked && box.checked
+      box.nextElementSibling.textContent = box.checked?'Concluída':'Marcar como concluída'
+    }
+  }
+  syncReviews = () => {
+    txt('review-saved',store.reviews.size+' de 512 revisões concluídas')
+    $('index-warning').hidden = !store.volatile
+    txt('index-warning',store.volatile?'Salvamento indisponível. Exporte o progresso antes de sair.':'')
+    if (!items) return
+    let count = 0
+    for (const el of results.querySelectorAll('.item')) {
+      syncItem(el)
+      if (!el.hidden) count++
+    }
+    txt('count',(count===1?'1 item':count+' itens')+' · '+store.reviews.size+'/512 revisões concluídas')
+    txt('no-results',onlyPending.checked?'Nenhuma revisão pendente nesta seleção.':'Nenhum item encontrado. Tente outro assunto ou limpe os filtros.')
+    $('no-results').hidden = count>0
+  }
+  syncReviews()
   function renderList() {
     if (!items) return
     const query = normalize(search.value.trim())
@@ -332,13 +370,13 @@ function reviewIndex() {
       if (day) return [x.source,x.first.day,x.second.day].includes(Number(day[1]))
       return query.split(/\s+/).every(word => x.key.includes(word))
     })
-    txt('count',matches.length===1?'1 item':matches.length+' itens')
     results.innerHTML = matches.map(x =>
       `<details class="item" data-index="${x.index}"><summary>
         <span>${escape(x.code)}</span><b>${escape(x.topic)}</b>
         <small aria-label="Prática e revisões nos dias ${x.source}, ${x.first.day} e ${x.second.day}">${pad(x.source)} → ${pad(x.first.day)} → ${pad(x.second.day)}</small>
         ${icon('arrow')}</summary></details>`
-    ).join('') || '<p>Nenhum item encontrado. Tente outro assunto ou limpe os filtros.</p>'
+    ).join('') + '<p id="no-results" hidden></p>'
+    syncReviews()
     results.scrollTop = 0
   }
   // Build the evidence only when a topic is expanded.
@@ -357,10 +395,38 @@ function reviewIndex() {
       const gap = r.day - (i ? x.first.day : x.source)
       const body = r.evidence ? '<p>'+escape(r.evidence)+'</p>' :
         `<p><b>${escape(q.title)}</b>\n${escape(q.question)}</p><details class="solution"><summary>Conferir resposta ${icon('arrow')}</summary><p>${escape(q.answer)}</p></details>`
-      return `<div class="stage">${visit('Revisão '+(i+1),r.day)}<small>${gap} dias depois</small>${body}</div>`
+      return `<div class="stage">${visit('Revisão '+(i+1),r.day)}<small>${gap} dias depois</small>${body}
+        <label class="review-check"><input type="checkbox" data-review="${x.id}-${i+1}" aria-label="Marcar como concluída a revisão ${i+1} de ${escape(x.topic)}"><span></span></label></div>`
     }
     el.insertAdjacentHTML('beforeend',`<div class="stages"><div class="stage">${visit('Prática',x.source)}<small>${escape(x.subject)}</small><p>${escape(days[x.source-1].title)}</p></div>${[x.first,x.second].map(evidence).join('')}</div>`)
+    syncItem(el)
   },true)
+  results.onchange = async e => {
+    const box = e.target
+    if (!box.matches('[data-review]')) return
+    if (saving) return syncReviews()
+    const el = box.closest('.item')
+    saving = true
+    try {
+      await store.save([],undefined,[[box.dataset.review,box.checked]])
+    } finally {
+      saving = false
+    }
+    if (serialize(done)!==serialize(store.done)) {
+      done = store.done
+      render()
+    } else syncReviews()
+    if (onlyPending.checked) {
+      let next = el
+      while (next && next.hidden) next = next.nextElementSibling
+      if (!next?.matches('.item')) {
+        next = el.previousElementSibling
+        while (next && next.hidden) next = next.previousElementSibling
+      }
+      const target = next?.querySelector('summary') || onlyPending
+      target.focus()
+    }
+  }
   results.onclick = e => {
     const button = e.target.closest('[data-visit]')
     if (!button) return
@@ -372,6 +438,7 @@ function reviewIndex() {
     $('guide').click()
   }
   search.oninput = renderList
+  onlyPending.onchange = syncReviews
   const incompatible = () => subject.value && group.value &&
     (subject.value==='Redação') !== ['red','novo','ok'].includes(group.value)
   subject.onchange = () => {
@@ -383,6 +450,7 @@ function reviewIndex() {
     renderList()
   }
   $('clear-index').onclick = () => {
+    onlyPending.checked = false
     search.value = subject.value = group.value = ''
     renderList()
     search.focus()

@@ -114,7 +114,8 @@
 </optgroup>
 </select></label>
 </div>
-<div class="index-count"><span id="count" role="status"></span><button id="clear-index">Limpar filtros</button></div>
+<div class="index-count"><label class="review-check"><input type="checkbox" id="pending">Só pendentes</label><span id="count" role="status"></span><button id="clear-index">Limpar filtros</button></div>
+<p id="index-warning" role="alert" hidden></p>
 <div id="results"></div>
 </dialog>
 <dialog id="evolution" aria-labelledby="ev-heading">
@@ -128,7 +129,7 @@
 <dialog id="backup" aria-labelledby="save-heading">
 <button class="x" aria-label="Fechar"><svg><use href="#close"/></svg></button>
 <div class="caption">Progresso</div><h2 id="save-heading">Salvar e recuperar</h2>
-<p id="saved"></p><p>O progresso é local. Para trocar de aparelho ou navegador, exporte o arquivo JSON e importe no destino.</p>
+<p id="saved"></p><p id="review-saved"></p><p>O progresso é local. Para levar missões e revisões a outro aparelho ou navegador, exporte o arquivo JSON e importe no destino.</p>
 <div class="tools"><button class="btn light" data-export>Exportar</button><button class="btn" data-import>Importar</button></div>
 </dialog>
 <input type="file" accept=".json,application/json" id="file" aria-label="Arquivo de progresso" hidden>

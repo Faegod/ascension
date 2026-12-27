@@ -1,6 +1,13 @@
 export const KEY = 'ascension.bb-tecnologia.v1'
 export const LIMIT = 32768
 
+// v1 uses the stable topic ID in revisoes.json and the review number.
+function validReview(id) {
+  if (typeof id !== 'string' || !/^r\d{3}-[12]$/.test(id)) return false
+  const topic = Number(id.slice(1,4))
+  return topic >= 1 && topic <= 256
+}
+
 export function journey(days, ranks) {
   const active = days.filter(d => d.minutes > 0)
   const known = new Set(active.map(d => d.id))
@@ -10,7 +17,12 @@ export function journey(days, ranks) {
     const data = JSON.parse(json)
     if (data?.version !== 1 || data?.project !== 'ascension' ||
       !Array.isArray(data.completed) || !data.completed.every(id => known.has(id))) throw Error()
-    return new Set(data.completed)
+    const done = new Set(data.completed)
+    if (data.reviews !== undefined) {
+      if (!Array.isArray(data.reviews) || !data.reviews.every(validReview)) throw Error()
+      done.reviews = new Set(data.reviews)
+    }
+    return done
   }
   function measure(done) {
     const count = done.size
@@ -24,6 +36,11 @@ export function journey(days, ranks) {
   }
   return {read, measure}
 }
-export function serialize(done) {
-  return JSON.stringify({ project:'ascension', version:1, completed:[...done] })
+export function serialize(done, reviews = done.reviews) {
+  const data = { project:'ascension', version:1, completed:[...done] }
+  if (reviews) {
+    const ids = [...reviews]
+    if (ids.length) data.reviews = ids
+  }
+  return JSON.stringify(data)
 }
