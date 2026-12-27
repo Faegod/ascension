@@ -67,9 +67,13 @@ function showArt(rank) {
   document.body.dataset.rank = rank.rank
   document.body.dataset.palette = rank.uiPalette
 }
-function celebrateRank(before) {
+let rankTimer
+function showRankScene(from, rank, replay=false) {
+  const scene = $('rank-up'), art = $('rise-art')
+  if (scene.open) return
+  clearTimeout(rankTimer)
   dismissLevel()
-  const scene = $('rank-up'), art = $('rise-art'), rank = state.rank
+  scene.dataset.palette = rank.uiPalette
   const compact = matchMedia('(max-width:760px),(max-aspect-ratio:9/10)').matches
   const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
   const portrait = r => {
@@ -79,10 +83,11 @@ function celebrateRank(before) {
     img.onerror = () => img.remove()
     return img
   }
-  art.replaceChildren(portrait(before.rank),portrait(rank))
-  txt('rise-rank','Rank '+before.rank.rank+' → '+rank.rank)
+  art.replaceChildren(portrait(from),portrait(rank))
+  txt('rise-rank','Rank '+from.rank+' → '+rank.rank)
   txt('rise-title',rank.title)
-  txt('rise-note',state.count+' / 155 missões · Nível '+pad(state.level)+' · '+num(state.xp)+' XP')
+  txt('rise-note',replay ? 'Reprise · '+rank.requiredProgress+'% da jornada' :
+    state.count+' / 155 missões · Nível '+pad(state.level)+' · '+num(state.xp)+' XP')
   if (!reduced) {
     for (let n=0;n<32;n++) {
       const spark = document.createElement('i')
@@ -93,9 +98,10 @@ function celebrateRank(before) {
     }
   }
   scene.showModal()
-  const timer = setTimeout(()=>scene.close(),3800)
+  rankTimer = setTimeout(()=>scene.close(),3800)
   scene.onclose = () => {
-    clearTimeout(timer)
+    if (scene.open) return
+    clearTimeout(rankTimer)
     art.replaceChildren()
   }
 }
@@ -161,7 +167,13 @@ function progress() {
   document.querySelector('.trail').hidden = false
   const title = cycle === 12 ? ' · Título conquistado — Desbravador' : ''
   txt('cycle','Ciclo inicial · '+cycle+' de 12 missões'+title)
-  $('ranks').innerHTML = ranks.map(r => '<li class="'+(rank===r?'here':'')+'"><b>'+r.rank+'</b> <span lang="en">'+r.title+'</span> '+(rank===r?'Atual':r.requiredProgress+'%')+'</li>').join('')
+  const unlocked = ranks.indexOf(rank)
+  $('replay-hint').hidden = unlocked > 0
+  $('ranks').innerHTML = ranks.map((r,i) => {
+    const replay = i>0 && i<=unlocked ? `<button data-replay="${r.id}" aria-haspopup="dialog" aria-label="Rever evolução para o rank ${r.rank}">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3 17 10 6 17Z"/></svg>Rever</button>` : ''
+    return `<li class="${rank===r?'here':''}"><b>${r.rank}</b><span lang="en">${r.title}</span><small>${rank===r?'Atual':r.requiredProgress+'%'}</small>${replay}</li>`
+  }).join('')
 }
 function renderSteps(d) {
   const r = d.review
@@ -291,7 +303,7 @@ async function toggle(d, action='revert') {
   const before = state
   const undo = done.has(d.id)
   if (!await update([[d.id,!undo]])) return
-  if (!undo && state.rank !== before.rank) celebrateRank(before)
+  if (!undo && state.rank !== before.rank) showRankScene(before.rank,state.rank)
   else if (!undo) celebrateLevel(before.level)
   const rest = days[d.day]?.minutes === 0 ? ' · Dia '+pad(d.day+1)+' de descanso' : ''
   const promoted = state.rank !== before.rank ? ' · Rank '+state.rank.rank+' — '+state.rank.title : ''
@@ -775,6 +787,14 @@ function bind() {
   }
   $('undo').onclick = () => toggle(byId([...done].at(-1)))
   toast.querySelector('.x').onclick = () => toast.hidden = true
+  $('ranks').onclick = e => {
+    const button = e.target.closest('[data-replay]')
+    if (!button) return
+    const index = ranks.findIndex(r=>r.id===button.dataset.replay)
+    if (index<1 || index>ranks.indexOf(state.rank)) return
+    button.focus({preventScroll:true})
+    showRankScene(ranks[index-1],ranks[index],true)
+  }
   all('[data-open]').forEach(b => b.onclick = () => {
     b.focus({preventScroll:true})
     $(b.dataset.open).showModal()
