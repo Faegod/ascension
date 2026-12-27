@@ -304,23 +304,22 @@ function showRankScene(from, rank, mode='promotion') {
   scene.onkeydown = sequence ? event => {
     if (!scene.open || event.defaultPrevented || event.isComposing ||
         event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-    if (event.key==='ArrowDown' && !meter.contains(event.target) && !hold) {
-      event.preventDefault()
-      segments[index].focus({preventScroll:true})
-      previewWithKeyboard(segments[index],playlist[index])
-      return
+    const inMeter = meter.contains(event.target)
+    if (inMeter && event.key===' ') return
+    let target
+    if (event.key==='Home') target = 0
+    else if (event.key==='End') target = segments.length-1
+    else if (event.key==='ArrowDown' && !inMeter) target = index
+    else if (inMeter && (event.key==='ArrowLeft' || event.key==='ArrowRight')) {
+      const step = event.key==='ArrowLeft' ? -1 : 1
+      target = Math.max(0,Math.min(segments.length-1,segments.indexOf(event.target)+step))
     }
-    if (meter.contains(event.target)) {
-      if (event.key===' ') return
-      if (event.key==='ArrowLeft' || event.key==='ArrowRight') {
-        event.preventDefault()
-        if (hold) return
-        const step = event.key==='ArrowLeft' ? -1 : 1
-        const target = Math.max(0,Math.min(segments.length-1,segments.indexOf(event.target)+step))
-        segments[target].focus({preventScroll:true})
-        previewWithKeyboard(segments[target],playlist[target])
-        return
-      }
+    if (target!==undefined) {
+      event.preventDefault()
+      if (hold) return
+      segments[target].focus({preventScroll:true})
+      previewWithKeyboard(segments[target],playlist[target])
+      return
     }
     const control = event.key==='ArrowLeft' ? prev :
       event.key==='ArrowRight' ? next : event.key===' ' ? pause : null
