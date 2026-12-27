@@ -85,11 +85,13 @@ function showRankScene(from, rank, mode='promotion') {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   meter.hidden = !sequence
   const preview = $('scene-preview')
+  const hints = $('scene-hints')
   let hold, suppressClick, previewButton, keyboardPreview
   function hidePreview() {
     clearTimeout(hold?.timer)
     if ((hold?.resume || keyboardPreview?.resume) && scene.open && scene.classList.contains('paused')) resume()
     keyboardPreview = null
+    hints.hidden = true
     previewButton?.classList.remove('previewing')
     hold = previewButton = null
     preview.hidden = true
@@ -115,6 +117,7 @@ function showRankScene(from, rank, mode='promotion') {
     if (!keyboardPreview) {
       const returnTo = origin?.matches?.('button:enabled') && scene.contains(origin) && !meter.contains(origin) ? origin : pause
       keyboardPreview = {resume: !scene.classList.contains('paused'), returnTo}
+      hints.hidden = false
       if (keyboardPreview.resume) pause.click()
     }
     showPreview(button,r)
