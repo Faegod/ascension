@@ -1,4 +1,4 @@
-import {KEY, LIMIT, journey, serialize} from './progress.js'
+import {KEY, LIMIT, REVIEW_XP, journey, serialize} from './progress.js'
 import {progressStore} from './storage.js'
 
 const $ = id => document.getElementById(id)
@@ -67,16 +67,23 @@ function showArt(rank) {
   document.body.dataset.rank = rank.rank
   document.body.dataset.palette = rank.uiPalette
 }
-function progress() {
-  const {count, current, rank, percent, cycle, xp, level} = state
-  const active = current || days.at(-1)
-  showArt(rank)
-  txt('rank','Rank ' + rank.rank)
-  txt('name',rank.title)
+function refreshScore() {
+  state = track.measure(done,store.reviews)
+  const {count,xp,level,reviewXp} = state
   txt('level','Nível ' + pad(level))
   txt('xp',num(xp) + ' XP')
   document.querySelector('.stats').setAttribute('aria-label','Nível '+pad(level)+' '+num(xp)+' XP · Progresso e backup')
   txt('ev-heading','Nível ' + pad(level)+' · '+num(xp)+' XP')
+  txt('saved',count+' de 155 missões concluídas · '+num(xp)+' XP no total')
+  txt('review-saved',store.reviews.size+' de 512 revisões concluídas · '+num(reviewXp)+' XP em revisões')
+  txt('review-score',num(reviewXp)+' XP em revisões')
+}
+function progress() {
+  const {count, current, rank, percent, cycle} = state
+  const active = current || days.at(-1)
+  showArt(rank)
+  txt('rank','Rank ' + rank.rank)
+  txt('name',rank.title)
   txt('chapter','Capítulo ' + roman[active.chapter-1])
   txt('chapterName',active.chapterName)
   txt('total',count + ' / 155 missões')
@@ -90,7 +97,6 @@ function progress() {
   $('last').innerHTML = last ? '<button id="revert">'+icon('back')+'Desfazer dia '+pad(last.day)+'</button>' : 'Progresso geral'
   if (last) $('revert').onclick = () => toggle(last)
   document.querySelector('.trail').hidden = false
-  txt('saved',count+' de 155 missões concluídas · '+num(xp)+' XP')
   const title = cycle === 12 ? ' · Título conquistado — Desbravador' : ''
   txt('cycle','Ciclo inicial · '+cycle+' de 12 missões'+title)
   $('ranks').innerHTML = ranks.map(r => '<li class="'+(rank===r?'here':'')+'"><b>'+r.rank+'</b> <span lang="en">'+r.title+'</span> '+(rank===r?'Atual':r.requiredProgress+'%')+'</li>').join('')
@@ -209,7 +215,7 @@ async function update(edits, replacement, reviewEdits) {
   return ok
 }
 function render() {
-  state = track.measure(done)
+  refreshScore()
   syncReviews()
   progress()
   mission(state.current)
@@ -228,7 +234,7 @@ async function toggle(d, action='revert') {
   const first = state.cycle === 12 && before.cycle < 12 ? ' · 12/12 · Desbravador' : ''
   const without = new Set(done)
   without.delete(d.id)
-  const earned = state.xp - track.measure(without).xp
+  const earned = state.xp - track.measure(without,store.reviews).xp
   inform('Dia '+pad(d.day)+(undo?' desfeito':' concluído · +'+earned+' XP'+rest+promoted+first),!undo)
   if (!undo && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     $('fill').animate([{boxShadow:'0 0 16px 3px var(--glow)'},{boxShadow:'none'}],700)
@@ -259,9 +265,11 @@ function transfer() {
       const browsing = previous && previous !== state.current
       const stepsOpen = !$('steps').hidden
       const valid = store.refresh()
-      syncReviews()
-      if (!valid) return
-      if (serialize(store.done) === serialize(done) && !dialog.open) return
+      if (!valid || (serialize(store.done) === serialize(done) && !dialog.open)) {
+        refreshScore()
+        syncReviews()
+        return
+      }
       done = store.done
       render()
       if (browsing) mission(previous)
@@ -339,7 +347,10 @@ async function saveReview(id, checked) {
   if (serialize(done)!==serialize(store.done)) {
     done = store.done
     render()
-  } else syncReviews()
+  } else {
+    refreshScore()
+    syncReviews()
+  }
   return true
 }
 function quickReviews(retry) {
@@ -347,6 +358,7 @@ function quickReviews(retry) {
   const finish = $('quick-done'), undo = $('quick-undo'), tabs = all('[data-queue]')
   let queues, mode, current, last, pressed, lastClick = -Infinity
   function display(entry) {
+    $('quick-rate').hidden = !entry
     $('quick-task').hidden = !entry
     $('quick-empty').hidden = !!entry
     if (current === entry) return
@@ -372,7 +384,7 @@ function quickReviews(retry) {
     display(selected)
     if (last && !store.reviews.has(last.id)) last = null
     undo.parentElement.hidden = !last
-    if (last) txt('quick-feedback',last.number+'ª revisão do dia '+pad(last.r.day)+' concluída · '+last.item.topic)
+    if (last) txt('quick-feedback','+'+REVIEW_XP+' XP · '+last.number+'ª revisão do dia '+pad(last.r.day)+' concluída · '+last.item.topic)
     $('quick-warning').hidden = !store.volatile
   }
   toggle.onclick = () => {
@@ -496,12 +508,11 @@ function reviewIndex() {
     el.querySelectorAll('[data-review]').forEach((box,i) => {
       box.checked = store.reviews.has(box.dataset.review)
       box.closest('.stage').hidden = !visible[i]
-      box.nextElementSibling.textContent = box.checked?'Concluída':'Marcar como concluída'
+      box.nextElementSibling.textContent = box.checked?'Concluída · '+REVIEW_XP+' XP':'Marcar como concluída · +'+REVIEW_XP+' XP'
     })
     return visible.filter(Boolean).length
   }
   syncReviews = () => {
-    txt('review-saved',store.reviews.size+' de 512 revisões concluídas')
     txt('reference-day',state.current?'Dia '+pad(state.current.day)+' do plano':'Plano concluído')
     $('index-warning').hidden = !store.volatile
     txt('index-warning',store.volatile?'Salvamento indisponível. Exporte o progresso antes de sair.':'')
@@ -555,7 +566,7 @@ function reviewIndex() {
       const gap = r.day - (i ? x.first.day : x.source)
       const body = reviewBody(r)
       return `<div class="stage">${visit('Revisão '+(i+1),r.day)}<small>${gap} dias depois</small>${body}
-        <label class="review-check"><input type="checkbox" data-review="${x.id}-${i+1}" aria-label="Marcar como concluída a revisão ${i+1} de ${escape(x.topic)}"><span></span></label></div>`
+        <label class="review-check"><input type="checkbox" data-review="${x.id}-${i+1}" aria-label="Marcar como concluída a revisão ${i+1} de ${escape(x.topic)} · ${REVIEW_XP} XP"><span></span></label></div>`
     }
     el.insertAdjacentHTML('beforeend',`<div class="stages"><div class="stage">${visit('Prática',x.source)}<small>${escape(x.subject)}</small><p>${escape(days[x.source-1].title)}</p></div>${[x.first,x.second].map(evidence).join('')}</div>`)
     syncItem(el)
@@ -650,6 +661,8 @@ function reviewIndex() {
   return showReviews
 }
 function bind() {
+  txt('review-rate',REVIEW_XP+' XP')
+  txt('quick-rate','+'+REVIEW_XP+' XP')
   const showReviews = reviewIndex()
   all('[data-today]').forEach(a => a.onclick = e => {
     e.preventDefault()

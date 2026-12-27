@@ -113,6 +113,8 @@ h1.long{font-size:clamp(2.65rem,4.2vw,5.25rem)}
 .quick-periods button{font-size:.9em;font-weight:700;border-bottom:2px solid transparent;gap:.5em}
 .quick-periods [aria-pressed=true]{color:var(--ice);border-color:currentColor}
 .quick-periods span{font-variant-numeric:tabular-nums}
+#quick-rate,#review-score{color:var(--ice);font-variant-numeric:tabular-nums}
+#quick-rate{margin-left:auto;font-size:.85em;white-space:nowrap}
 #quick-choice{border:1px solid var(--edge);border-radius:4px;background:var(--bg);color:var(--ink);width:100%;min-height:44px;padding:0 8px;font:inherit;font-size:1rem;text-overflow:ellipsis}
 #quick-content small{display:block;color:var(--ice);margin-top:14px}
 #quick-content h2{font-size:clamp(1.45rem,2vw,1.9rem);margin:6px 0 10px;color:var(--ink)}
@@ -291,6 +293,7 @@ dialog .x{position:absolute;top:8px;right:8px}
 }
 @media(max-width:340px){
  .actions{grid-template-columns:1fr}
+ .quick-periods{column-gap:.7em;font-size:.9em}
  #quick-toggle svg:first-child{display:none}
  .quick-actions{font-size:.82rem;column-gap:.65em}
  .brand img{display:none}

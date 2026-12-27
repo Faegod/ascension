@@ -1,5 +1,6 @@
 export const KEY = 'ascension.bb-tecnologia.v1'
 export const LIMIT = 32768
+export const REVIEW_XP = 10
 
 // v1 uses the stable topic ID in revisoes.json and the review number.
 function validReview(id) {
@@ -24,15 +25,17 @@ export function journey(days, ranks) {
     }
     return done
   }
-  function measure(done) {
+  function measure(done, reviews = done.reviews) {
     const count = done.size
     const current = active.find(d => !done.has(d.id))
     const rank = ranks.filter(r => count * 100 >= r.requiredProgress * active.length).at(-1)
     const percent = Math.floor(count * 100 / active.length)
     const clear = chapters.filter(part => part.every(d => done.has(d.id))).length
     const cycle = chapters[0].filter(d => done.has(d.id)).length
-    const xp = clear * 300 + active.reduce((sum,d) => sum + (done.has(d.id) ? d.xp : 0), 0)
-    return { count, current, rank, percent, cycle, xp, level: 1 + Math.floor(xp / 500) }
+    // Derive XP from the validated sets, never from events or a saved balance.
+    const reviewXp = (reviews?.size ?? 0) * REVIEW_XP
+    const xp = reviewXp + clear * 300 + active.reduce((sum,d) => sum + (done.has(d.id) ? d.xp : 0), 0)
+    return { count, current, rank, percent, cycle, reviewXp, xp, level: 1 + Math.floor(xp / 500) }
   }
   return {read, measure}
 }
