@@ -67,10 +67,29 @@
 <button data-open="reviews" id="return-index" hidden><svg><use href="#back"/></svg>Voltar ao índice</button>
 </div>
 <section id="steps" aria-label="Passos da missão" hidden></section>
+<div id="quick-reviews">
 <div class="review-links" role="group" aria-label="Revisões pendentes">
-<span><svg aria-hidden="true"><use href="#book"/></svg>Revisões</span>
+<button id="quick-toggle" aria-expanded="false" aria-controls="quick-panel"><svg aria-hidden="true"><use href="#book"/></svg>Revisar<svg class="down" aria-hidden="true"><use href="#arrow"/></svg></button>
 <button data-reviews="late" aria-haspopup="dialog" aria-controls="reviews"><strong>…</strong><span>atrasadas</span><svg aria-hidden="true"><use href="#up"/></svg></button>
 <button data-reviews="today" aria-haspopup="dialog" aria-controls="reviews"><strong>…</strong>do dia<svg aria-hidden="true"><use href="#up"/></svg></button>
+</div>
+<section id="quick-panel" aria-label="Revisar na tela inicial" hidden>
+<div class="quick-periods">
+<button data-queue="today" aria-pressed="true">Do dia <span></span></button>
+<button data-queue="late" aria-pressed="false">Atrasadas <span></span></button>
+</div>
+<p id="quick-empty" role="status"></p>
+<div id="quick-task" hidden>
+<select id="quick-choice" aria-label="Escolher revisão pendente"></select>
+<div id="quick-content" aria-live="polite"></div>
+<div class="quick-actions">
+<button class="btn light" id="quick-done"><svg aria-hidden="true"><use href="#check"/></svg>Concluir revisão</button>
+<button id="quick-next">Próxima <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+</div>
+</div>
+<div class="quick-status" hidden><span role="status" id="quick-feedback"></span><button id="quick-undo">Desfazer</button></div>
+<p id="quick-warning" role="alert" hidden>Salvamento indisponível. Exporte o progresso antes de sair.</p>
+</section>
 </div>
 <p id="notice" role="alert" hidden></p>
 </div>

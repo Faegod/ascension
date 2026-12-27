@@ -323,6 +323,114 @@ function transfer() {
     prompt()
   }
 }
+function reviewBody(r) {
+  if (r.evidence) return '<p>'+escape(r.evidence)+'</p>'
+  const q = days[r.day-1].review
+  return `<p><b>${escape(q.title)}</b>\n${escape(q.question)}</p><details class="solution"><summary>Conferir resposta ${icon('arrow')}</summary><p>${escape(q.answer)}</p></details>`
+}
+async function saveReview(id, checked) {
+  if (saving) return false
+  saving = true
+  try {
+    await store.save([],undefined,[[id,checked]])
+  } finally {
+    saving = false
+  }
+  if (serialize(done)!==serialize(store.done)) {
+    done = store.done
+    render()
+  } else syncReviews()
+  return true
+}
+function quickReviews(retry) {
+  const panel = $('quick-panel'), toggle = $('quick-toggle'), choice = $('quick-choice')
+  const finish = $('quick-done'), undo = $('quick-undo'), tabs = all('[data-queue]')
+  let queues, mode, current, last, pressed, lastClick = -Infinity
+  function display(entry) {
+    $('quick-task').hidden = !entry
+    $('quick-empty').hidden = !!entry
+    if (current === entry) return
+    current = entry
+    if (!entry) return
+    choice.value = entry.id
+    const {item,r,number} = entry
+    $('quick-content').innerHTML = `<small>${escape(item.subject)} · Dia ${pad(r.day)} · ${number}ª revisão</small><h2>${escape(item.topic)}</h2>${reviewBody(r)}`
+  }
+  function refresh() {
+    if (panel.hidden || !queues) return
+    mode ??= queues.today.length || !queues.late.length ? 'today' : 'late'
+    for (const tab of tabs) {
+      tab.setAttribute('aria-pressed',tab.dataset.queue===mode)
+      tab.querySelector('span').textContent = queues[tab.dataset.queue].length
+    }
+    const list = queues[mode]
+    txt('quick-empty',mode==='late'?'Nenhuma revisão atrasada.':'Nenhuma revisão pendente para hoje.')
+    const selected = list.includes(current) ? current : list[0]
+    choice.replaceChildren(...list.map(e=>new Option('Dia '+pad(e.r.day)+' · '+e.item.topic,e.id)))
+    if (selected) choice.value = selected.id
+    choice.hidden = $('quick-next').hidden = list.length < 2
+    display(selected)
+    if (last && !store.reviews.has(last.id)) last = null
+    undo.parentElement.hidden = !last
+    if (last) txt('quick-feedback',last.number+'ª revisão do dia '+pad(last.r.day)+' concluída · '+last.item.topic)
+    $('quick-warning').hidden = !store.volatile
+  }
+  toggle.onclick = () => {
+    panel.hidden = !panel.hidden
+    toggle.setAttribute('aria-expanded',!panel.hidden)
+    if (panel.hidden) {
+      toggle.scrollIntoView({block:'nearest'})
+      return
+    }
+    mode = null
+    if (!queues) {
+      txt('quick-empty','Carregando revisões…')
+      retry()
+    }
+    refresh()
+    toggle.scrollIntoView({block:'start'})
+  }
+  for (const tab of tabs) tab.onclick = () => {
+    lastClick = -Infinity
+    mode = tab.dataset.queue
+    refresh()
+  }
+  choice.onchange = () => display(queues[mode][choice.selectedIndex])
+  $('quick-next').onclick = () => display(queues[mode][(choice.selectedIndex+1)%choice.length])
+  finish.onpointerdown = () => { pressed = current }
+  finish.onpointercancel = () => { pressed = null }
+  finish.onkeydown = e => {
+    if (e.key!=='Enter' && e.key!==' ') return
+    if (e.repeat) e.preventDefault()
+    else pressed = current
+  }
+  finish.onclick = async e => {
+    const target = pressed || current
+    pressed = null
+    if (!target || target!==current || saving || e.detail>1 || performance.now()-lastClick<600) return
+    lastClick = performance.now()
+    last = target
+    await saveReview(target.id,true)
+    if (!current && !panel.hidden) undo.focus()
+    else if (panel.getBoundingClientRect().top < 0 && !panel.hidden) toggle.scrollIntoView({block:'start'})
+  }
+  undo.onclick = async () => {
+    if (!last || saving) return
+    const target = last
+    current = null
+    last = null
+    lastClick = -Infinity
+    await saveReview(target.id,false)
+    mode = queues.today.includes(target) ? 'today' : 'late'
+    refresh()
+    if (queues[mode].includes(target)) display(target)
+    if (!panel.hidden) (current ? finish : toggle).focus()
+  }
+  return lists => {
+    queues = lists
+    refresh()
+  }
+}
 function reviewIndex() {
   const dialog = $('reviews'), results = $('results')
   const onlyPending = $('pending'), period = $('period')
@@ -330,7 +438,9 @@ function reviewIndex() {
   const normalize = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
   let items, loading, previous, searchedDay
   const shortcuts = all('[data-reviews]')
-  const links = document.querySelector('.review-links')
+  const links = $('quick-reviews')
+  const updateQuick = quickReviews(() => { loading ??= loadIndex() })
+  let entries
   const compact = matchMedia('(max-width:760px),(max-aspect-ratio:9/10)')
   function placeShortcuts() {
     if (compact.matches) $('dayline').before(links)
@@ -343,14 +453,14 @@ function reviewIndex() {
     return day < today ? 'late' : day === today ? 'today' : 'future'
   }
   function syncShortcuts() {
-    const counts = {late:0,today:0,future:0}
-    for (const x of items) {
-      if (!store.reviews.has(x.id+'-1')) counts[periodOf(x.first.day)]++
-      if (!store.reviews.has(x.id+'-2')) counts[periodOf(x.second.day)]++
+    const queues = {late:[],today:[]}
+    for (const entry of entries) {
+      if (!store.reviews.has(entry.id)) queues[periodOf(entry.r.day)]?.push(entry)
     }
+    updateQuick(queues)
     for (const button of shortcuts) {
       const key = button.dataset.reviews
-      const count = counts[key]
+      const count = queues[key].length
       button.removeAttribute('title')
       button.querySelector('strong').textContent = count
       const label = key==='late' ? (count===1?'atrasada':'atrasadas') : 'do dia'
@@ -442,10 +552,8 @@ function reviewIndex() {
     const x = items[el.dataset.index]
     const visit = (label,n) => `<button data-visit="${n}">${label} · Dia ${pad(n)} ${icon('up')}</button>`
     const evidence = (r,i) => {
-      const q = days[r.day-1].review
       const gap = r.day - (i ? x.first.day : x.source)
-      const body = r.evidence ? '<p>'+escape(r.evidence)+'</p>' :
-        `<p><b>${escape(q.title)}</b>\n${escape(q.question)}</p><details class="solution"><summary>Conferir resposta ${icon('arrow')}</summary><p>${escape(q.answer)}</p></details>`
+      const body = reviewBody(r)
       return `<div class="stage">${visit('Revisão '+(i+1),r.day)}<small>${gap} dias depois</small>${body}
         <label class="review-check"><input type="checkbox" data-review="${x.id}-${i+1}" aria-label="Marcar como concluída a revisão ${i+1} de ${escape(x.topic)}"><span></span></label></div>`
     }
@@ -457,16 +565,7 @@ function reviewIndex() {
     if (!box.matches('[data-review]')) return
     if (saving) return syncReviews()
     const el = box.closest('.item')
-    saving = true
-    try {
-      await store.save([],undefined,[[box.dataset.review,box.checked]])
-    } finally {
-      saving = false
-    }
-    if (serialize(done)!==serialize(store.done)) {
-      done = store.done
-      render()
-    } else syncReviews()
+    await saveReview(box.dataset.review,box.checked)
     if (onlyPending.checked || period.value === 'late') {
       let next = el
       while (next && next.hidden) next = next.nextElementSibling
@@ -515,10 +614,14 @@ function reviewIndex() {
     try {
       const data = await load('./revisoes.json')
       items = data.map((x,index) => ({...x,index,key:normalize([x.code,x.topic,x.subject,x.topic.includes('7.3.4 —')?'caneta':''].join(' '))}))
+      entries = items.flatMap(item=>[item.first,item.second].map((r,i)=>({
+        item,r,number:i+1,id:item.id+'-'+(i+1)
+      }))).sort((a,b)=>a.r.day-b.r.day)
       for (const name of new Set(items.map(x=>x.subject))) subject.add(new Option(name,name))
       if (dialog.open) renderList()
       else syncShortcuts()
     } catch {
+      txt('quick-empty','Falha ao carregar. Feche e abra Revisar para tentar novamente.')
       for (const button of shortcuts) {
         button.querySelector('strong').textContent = '—'
         button.title = 'Contagem indisponível. Clique para tentar novamente.'
