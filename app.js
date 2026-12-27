@@ -16,7 +16,10 @@ const hintUndoKey = hintsKey+'.undo'
 let previousHints = null
 try {
   const snapshot = JSON.parse(localStorage.getItem(hintUndoKey))
-  if (hintModes.every(mode=>hintPrefs[mode] && typeof snapshot?.[mode]==='boolean') &&
+  // Older snapshots without a redo flag represent a pending undo.
+  if (snapshot && [undefined,true,false].includes(snapshot.redo) &&
+      hintModes.every(mode=>typeof snapshot[mode]==='boolean' &&
+        hintPrefs[mode]===(snapshot.redo ? snapshot[mode] : true)) &&
       hintModes.some(mode=>!snapshot[mode])) previousHints = snapshot
 } catch {}
 function rememberHints(snapshot) {
@@ -123,7 +126,8 @@ function showRankScene(from, rank, mode='promotion') {
   }
   function renderToggle() {
     toggleHints.classList.toggle('enabled',hintModes.some(mode=>hintPrefs[mode]))
-    $('hint-undo').hidden = !previousHints
+    $('hint-undo').hidden = !previousHints || !!previousHints.redo
+    $('hint-redo').hidden = !previousHints?.redo
   }
   const options = $('hint-options')
   let resumeAfterOptions = false
@@ -165,15 +169,18 @@ function showRankScene(from, rank, mode='promotion') {
     txt('hint-feedback',!saved.every(Boolean) ? 'Dicas ativadas só nesta sessão.' :
       stored ? 'Todas as dicas estão ativas.' : 'Desfazer disponível só nesta sessão.')
   }
-  $('hint-undo').onclick = () => {
-    if (!previousHints || options.hidden || !confirmation.hidden) return
-    const saved = hintModes.map(mode=>setHint(mode,previousHints[mode]))
-    rememberHints(null)
+  function applyHintHistory(redo) {
+    if (!previousHints || !!previousHints.redo!==redo || options.hidden || !confirmation.hidden) return
+    const saved = hintModes.map(mode=>setHint(mode,redo || previousHints[mode]))
+    const stored = rememberHints({...previousHints,redo:!redo})
     renderToggle()
     updateHints()
     $('hint-reset').focus()
-    txt('hint-feedback',saved.every(Boolean) ? 'Restauração desfeita.' : 'Restauração desfeita só nesta sessão.')
+    const action = redo ? 'Restauração refeita' : 'Restauração desfeita'
+    txt('hint-feedback',action+(stored && saved.every(Boolean) ? '.' : ' só nesta sessão.'))
   }
+  $('hint-undo').onclick = () => applyHintHistory(false)
+  $('hint-redo').onclick = () => applyHintHistory(true)
   function closeOptions(restoreFocus=true) {
     if (options.hidden) return
     options.hidden = true

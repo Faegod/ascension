@@ -214,8 +214,8 @@ dialog .x{position:absolute;top:8px;right:8px}
 #hint-reset{width:100%;border-top:1px solid var(--edge);font-size:.85rem}
 #hint-reset:is(:hover,:focus-visible),#hint-feedback{color:var(--ice)}
 #hint-feedback{text-align:center;font-size:.8rem}
-#hint-undo{width:100%;font-size:.85rem;color:var(--ice);border-radius:5px;margin-top:4px}
-#hint-undo:is(:hover,:focus-visible){background:#ffffff10}
+:is(#hint-undo,#hint-redo){width:100%;font-size:.85rem;color:var(--ice);border-radius:5px;margin-top:4px}
+:is(#hint-undo,#hint-redo):is(:hover,:focus-visible){background:#ffffff10}
 #hint-confirm{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:12px;border-top:1px solid var(--edge)}
 #hint-question,#hint-effect{grid-column:1/-1}
 #hint-effect{margin:0 0 6px;color:#cad6e7;line-height:1.5}
