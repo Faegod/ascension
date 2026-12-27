@@ -211,6 +211,9 @@ dialog .x{position:absolute;top:8px;right:8px}
 #hint-title{display:block;color:var(--ice);padding-bottom:10px}
 #hint-options label{display:flex;align-items:center;justify-content:space-between;min-height:44px;border-top:1px solid var(--edge);cursor:pointer}
 #hint-options input{width:20px;height:20px;accent-color:var(--ice);cursor:pointer}
+#hint-reset{width:100%;border-top:1px solid var(--edge);font-size:.85rem}
+#hint-reset:is(:hover,:focus-visible),#hint-feedback{color:var(--ice)}
+#hint-feedback{text-align:center;font-size:.8rem}
 #hint-done{width:100%;color:var(--ice);background:#ffffff0c;border:1px solid var(--edge);border-radius:5px;margin-top:8px}
 #rank-up #sequence-controls #toggle-hints kbd{visibility:visible}
 @media(max-width:800px){

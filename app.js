@@ -111,15 +111,29 @@ function showRankScene(from, rank, mode='promotion') {
   }
   const options = $('hint-options')
   let resumeAfterOptions = false
+  function setHint(mode,enabled) {
+    hintPrefs[mode] = enabled
+    $('hint-'+mode).checked = enabled
+    try {
+      localStorage.setItem(hintsKey+'.'+mode,enabled ? 'on' : 'off')
+      return true
+    } catch { return false }
+  }
   for (const mode of hintModes) {
     const input = $('hint-'+mode)
     input.checked = hintPrefs[mode]
     input.onchange = () => {
-      hintPrefs[mode] = input.checked
+      const saved = setHint(mode,input.checked)
+      txt('hint-feedback',saved ? '' : 'Alteração válida só nesta sessão.')
       renderToggle()
       updateHints()
-      try { localStorage.setItem(hintsKey+'.'+mode,input.checked ? 'on' : 'off') } catch {}
     }
+  }
+  $('hint-reset').onclick = () => {
+    const saved = hintModes.map(mode=>setHint(mode,true))
+    renderToggle()
+    updateHints()
+    txt('hint-feedback',saved.every(Boolean) ? 'Todas as dicas estão ativas.' : 'Dicas ativadas só nesta sessão.')
   }
   function closeOptions(restoreFocus=true) {
     if (options.hidden) return
@@ -135,6 +149,7 @@ function showRankScene(from, rank, mode='promotion') {
     cancelGesture()
     resumeAfterOptions = !scene.classList.contains('paused')
     if (resumeAfterOptions) pause.click()
+    txt('hint-feedback','')
     options.style.setProperty('--anchor',toggleHints.getBoundingClientRect().right+'px')
     options.hidden = false
     toggleHints.setAttribute('aria-expanded','true')
