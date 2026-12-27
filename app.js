@@ -328,14 +328,41 @@ function reviewIndex() {
   const onlyPending = $('pending'), period = $('period')
   const search = $('search'), subject = $('discipline'), group = $('group')
   const normalize = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
-  let items, pending = false, previous, searchedDay
+  let items, loading, previous, searchedDay
+  const shortcuts = all('[data-reviews]')
+  const links = document.querySelector('.review-links')
+  const compact = matchMedia('(max-width:760px),(max-aspect-ratio:9/10)')
+  function placeShortcuts() {
+    if (compact.matches) $('dayline').before(links)
+    else $('steps').after(links)
+  }
+  compact.addEventListener('change',placeShortcuts)
+  placeShortcuts()
+  function periodOf(day) {
+    const today = state.current?.day ?? days.length + 1
+    return day < today ? 'late' : day === today ? 'today' : 'future'
+  }
+  function syncShortcuts() {
+    const counts = {late:0,today:0,future:0}
+    for (const x of items) {
+      if (!store.reviews.has(x.id+'-1')) counts[periodOf(x.first.day)]++
+      if (!store.reviews.has(x.id+'-2')) counts[periodOf(x.second.day)]++
+    }
+    for (const button of shortcuts) {
+      const key = button.dataset.reviews
+      const count = counts[key]
+      button.removeAttribute('title')
+      button.querySelector('strong').textContent = count
+      const label = key==='late' ? (count===1?'atrasada':'atrasadas') : 'do dia'
+      if (key==='late') button.querySelector('span').textContent = label
+      button.setAttribute('aria-label',count+(count===1?' revisão ':' revisões ')+label+' · Ver pendentes')
+    }
+  }
   function matchesPeriod(day, checked) {
     if (onlyPending.checked && checked) return false
     if (!period.value) return true
     if (searchedDay && day !== searchedDay) return false
-    const today = state.current?.day ?? days.length + 1
-    if (period.value === 'late') return day < today && !checked
-    return period.value === 'today' ? day === today : day > today
+    return periodOf(day) === period.value && !(period.value === 'late' && checked)
   }
   function syncItem(el) {
     const x = items[el.dataset.index]
@@ -369,6 +396,8 @@ function reviewIndex() {
     $('index-warning').hidden = !store.volatile
     txt('index-warning',store.volatile?'Salvamento indisponível. Exporte o progresso antes de sair.':'')
     if (!items) return
+    syncShortcuts()
+    if (!results.firstElementChild) return
     let count = 0, reviews = 0
     for (const el of results.querySelectorAll('.item')) {
       reviews += syncItem(el)
@@ -481,20 +510,41 @@ function reviewIndex() {
     renderList()
     search.focus()
   }
-  return async () => {
-    if (previous?.isConnected) previous.focus({preventScroll:true})
-    if (items || pending) return
-    pending = true
+  async function loadIndex() {
     txt('count','Carregando índice…')
     try {
       const data = await load('./revisoes.json')
       items = data.map((x,index) => ({...x,index,key:normalize([x.code,x.topic,x.subject,x.topic.includes('7.3.4 —')?'caneta':''].join(' '))}))
       for (const name of new Set(items.map(x=>x.subject))) subject.add(new Option(name,name))
-      renderList()
+      if (dialog.open) renderList()
+      else syncShortcuts()
     } catch {
+      for (const button of shortcuts) {
+        button.querySelector('strong').textContent = '—'
+        button.title = 'Contagem indisponível. Clique para tentar novamente.'
+      }
       txt('count','Falha ao carregar. Feche e abra o índice para tentar novamente.')
-    } finally { pending = false }
+    } finally { loading = null }
   }
+  function showReviews(filter) {
+    if (filter) {
+      previous = null
+      search.value = subject.value = group.value = ''
+      period.value = filter
+      onlyPending.checked = true
+      dialog.scrollTop = 0
+    }
+    if (!items) loading ??= loadIndex()
+    else if (filter || !results.firstElementChild) renderList()
+    else if (previous?.isConnected) previous.focus({preventScroll:true})
+  }
+  for (const button of shortcuts) button.onclick = () => {
+    button.focus({preventScroll:true})
+    dialog.showModal()
+    showReviews(button.dataset.reviews)
+  }
+  loading = loadIndex()
+  return showReviews
 }
 function bind() {
   const showReviews = reviewIndex()

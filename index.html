@@ -67,6 +67,11 @@
 <button data-open="reviews" id="return-index" hidden><svg><use href="#back"/></svg>Voltar ao índice</button>
 </div>
 <section id="steps" aria-label="Passos da missão" hidden></section>
+<div class="review-links" role="group" aria-label="Revisões pendentes">
+<span><svg aria-hidden="true"><use href="#book"/></svg>Revisões</span>
+<button data-reviews="late" aria-haspopup="dialog" aria-controls="reviews"><strong>…</strong><span>atrasadas</span><svg aria-hidden="true"><use href="#up"/></svg></button>
+<button data-reviews="today" aria-haspopup="dialog" aria-controls="reviews"><strong>…</strong>do dia<svg aria-hidden="true"><use href="#up"/></svg></button>
+</div>
 <p id="notice" role="alert" hidden></p>
 </div>
 </div>

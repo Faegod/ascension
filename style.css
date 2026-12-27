@@ -105,6 +105,13 @@ h1.long{font-size:clamp(2.65rem,4.2vw,5.25rem)}
 .rank span:before,.rank span:after{position:absolute;top:50%;left:-18px;content:"";width:6px;height:6px;transform:translateY(-50%) rotate(45deg);background:var(--ice);box-shadow:0 0 8px var(--glow)}
 .rank span:after{left:auto;right:-17px}
 #name{font-size:clamp(1.85rem,2.75vw,3.55rem);margin-top:.36em;letter-spacing:-.02em;color:#f6f8ff}
+.review-links{display:flex;align-items:center;flex-wrap:wrap;width:fit-content;border-top:1px solid var(--fine);margin-top:8px;color:var(--soft);font-size:.91rem;font-weight:600;column-gap:1.45em}
+.review-links>span{display:inline-flex;align-items:center;gap:.6em}
+.review-links svg,.review-links strong,.review-links button:hover{color:var(--ice)}
+.review-links strong{font-size:1.1em;font-variant-numeric:tabular-nums}
+.review-links button{gap:.36em;position:relative}
+.review-links button svg{width:1em}
+.review-links button+button:before{content:"";position:absolute;left:-.73em;height:1em;border-left:1px solid var(--edge)}
 .trail{margin:0 auto;padding-bottom:clamp(10px,2.2vh,38px);color:var(--soft);font-size:.91rem}
 .trail-head,.cape{justify-content:space-between}
 .trail-head{margin-bottom:19px}
@@ -225,7 +232,9 @@ dialog .x{position:absolute;top:8px;right:8px}
  .actions .btn{font-size:clamp(.83rem,3.4vw,1rem);padding:.5rem .25rem;min-height:51px;gap:.42em;height:100%}
  .btn .external{display:none}
  .more{font-size:.875rem;margin-top:7px;gap:1em}
- .trail{padding:28px 0 16px}
+ .review-links{font-size:clamp(.76rem,3.5vw,.9rem);margin:-12px 0 15px;column-gap:1em;border-top:0;border-bottom:1px solid var(--fine)}
+ .review-links button+button:before{left:-.5em}
+ .trail{padding:16px 0}
  .chapter,.score{gap:8px}
  .caption,#chapter{font-size:.7rem;letter-spacing:.14em}
  #chapterName{font-size:1.03rem;padding-left:9px}
@@ -266,6 +275,7 @@ dialog .x{position:absolute;top:8px;right:8px}
 }
 @media(max-width:340px){
  .actions{grid-template-columns:1fr}
+ .review-links>span svg{display:none}
  .brand img{display:none}
 }
 .recall{padding:0 0 0 clamp(14px,2vw,24px);border-left:2px solid var(--ice);margin:6px 0 22px}
