@@ -67,6 +67,38 @@ function showArt(rank) {
   document.body.dataset.rank = rank.rank
   document.body.dataset.palette = rank.uiPalette
 }
+function celebrateRank(before) {
+  dismissLevel()
+  const scene = $('rank-up'), art = $('rise-art'), rank = state.rank
+  const compact = matchMedia('(max-width:760px),(max-aspect-ratio:9/10)').matches
+  const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
+  const portrait = r => {
+    const img = new Image()
+    img.alt = ''
+    img.src = new URL(compact?r.mobileImage:r.desktopImage,manifest).href
+    img.onerror = () => img.remove()
+    return img
+  }
+  art.replaceChildren(portrait(before.rank),portrait(rank))
+  txt('rise-rank','Rank '+before.rank.rank+' → '+rank.rank)
+  txt('rise-title',rank.title)
+  txt('rise-note',state.count+' / 155 missões · Nível '+pad(state.level)+' · '+num(state.xp)+' XP')
+  if (!reduced) {
+    for (let n=0;n<32;n++) {
+      const spark = document.createElement('i')
+      spark.style.left = (n*37%100)+'%'
+      spark.style.bottom = (n*17%70)+'%'
+      spark.style.animationDelay = (0.55+n%11*.14)+'s'
+      art.append(spark)
+    }
+  }
+  scene.showModal()
+  const timer = setTimeout(()=>scene.close(),3800)
+  scene.onclose = () => {
+    clearTimeout(timer)
+    art.replaceChildren()
+  }
+}
 let celebrationTimer
 function dismissLevel() {
   clearTimeout(celebrationTimer)
@@ -87,7 +119,9 @@ function celebrateLevel(previousLevel) {
 }
 function refreshScore() {
   const previousLevel = state?.level
+  const previousRank = state?.rank
   state = track.measure(done,store.reviews)
+  if ($('rank-up').open && previousRank !== state.rank) $('rank-up').close()
   if (previousLevel && previousLevel !== state.level) dismissLevel()
   const {count,xp,level,reviewXp,remaining} = state
   const meter = $('xp-meter')
@@ -257,7 +291,8 @@ async function toggle(d, action='revert') {
   const before = state
   const undo = done.has(d.id)
   if (!await update([[d.id,!undo]])) return
-  if (!undo) celebrateLevel(before.level)
+  if (!undo && state.rank !== before.rank) celebrateRank(before)
+  else if (!undo) celebrateLevel(before.level)
   const rest = days[d.day]?.minutes === 0 ? ' · Dia '+pad(d.day+1)+' de descanso' : ''
   const promoted = state.rank !== before.rank ? ' · Rank '+state.rank.rank+' — '+state.rank.title : ''
   const first = state.cycle === 12 && before.cycle < 12 ? ' · 12/12 · Desbravador' : ''
