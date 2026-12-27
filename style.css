@@ -189,6 +189,15 @@ dialog p{font-size:.95rem;color:var(--soft);margin:12px 0}
 dialog .x{position:absolute;top:8px;right:8px}
 #ranks{padding:0;list-style:none}
 #evolution{width:min(94%,550px)}
+#play-all{width:100%;margin:0 0 14px;padding:0 12px;border:1px solid var(--edge);background:linear-gradient(110deg,#1b293e,#101522);border-radius:5px;font-size:.88rem;font-weight:700;color:var(--ice)}
+#play-all svg{fill:currentColor;stroke:none;width:1em}
+#play-all span{margin-left:auto;color:var(--soft);font-size:.85em}
+#play-all:hover{border-color:var(--ice)}
+#sequence-controls{position:absolute;top:max(12px,env(safe-area-inset-top));left:4%;display:flex;align-items:center;gap:1em;padding:0 12px;background:#07090fd9;font-size:clamp(.78rem,3vw,.9rem);border-radius:4px}
+#scene-count{color:var(--ice);font-weight:750;font-variant-numeric:tabular-nums}
+#sequence-controls button:hover{color:var(--ice)}
+#rank-up.paused,#rank-up.paused *{animation-play-state:paused!important}
+#rank-up.paused{opacity:1!important}
 #ranks li{display:grid;grid-template-columns:5rem 1fr 3rem 5rem;align-items:center;min-height:46px;border-top:1px solid var(--fine);font-size:.85rem}
 #ranks small{font-size:inherit;text-align:right}
 #ranks button{justify-self:end;gap:.35em;color:var(--ice);font-weight:700}

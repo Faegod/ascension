@@ -157,7 +157,9 @@
 <button class="x" aria-label="Fechar"><svg><use href="#close"/></svg></button>
 <div class="caption">Evolução</div>
 <h2 id="ev-heading">Sua ascensão</h2>
-<p id="cycle"></p><ol id="ranks"></ol>
+<p id="cycle"></p>
+<button id="play-all" aria-haspopup="dialog" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3 17 10 6 17Z"/></svg>Rever em sequência <span id="scene-total"></span></button>
+<ol id="ranks"></ol>
 <p id="replay-hint">Ao alcançar o rank D, você poderá rever sua primeira evolução aqui.</p>
 <p><strong id="review-score"></strong> · Cada revisão concluída vale <span id="review-rate"></span> uma única vez. Desmarcar a revisão retira esses pontos.</p>
 <p>Cada missão vale 100 XP. Um bloco da prova vale 150 XP. Complete um capítulo para ganhar mais 300 XP. A cada 500 XP você sobe de nível.</p>
@@ -189,6 +191,11 @@
 <h2 id="rise-title" lang="en"></h2>
 <p id="rise-note"></p>
 </div>
-<button class="x" autofocus>Pular <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+<div id="sequence-controls" hidden>
+<span id="scene-count" role="status"></span>
+<button id="scene-pause">Pausar</button>
+<button id="scene-next">Próxima</button>
+</div>
+<button class="x" autofocus><span id="scene-exit">Pular</span> <svg aria-hidden="true"><use href="#arrow"/></svg></button>
 </dialog>
 </body></html>

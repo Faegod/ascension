@@ -68,11 +68,56 @@ function showArt(rank) {
   document.body.dataset.palette = rank.uiPalette
 }
 let rankTimer
-function showRankScene(from, rank, replay=false) {
+function showRankScene(from, rank, mode='promotion') {
+  const sequence = mode==='sequence'
   const scene = $('rank-up'), art = $('rise-art')
   if (scene.open) return
   clearTimeout(rankTimer)
   dismissLevel()
+  const playlist = sequence ? ranks.slice(1,ranks.indexOf(state.rank)+1) : [rank]
+  const pause = $('scene-pause'), next = $('scene-next')
+  let index = 0, remaining, started
+  $('sequence-controls').hidden = !sequence
+  txt('scene-exit',sequence?'Sair':'Pular')
+  function resume() {
+    scene.classList.remove('paused')
+    pause.textContent = 'Pausar'
+    started = performance.now()
+    rankTimer = setTimeout(advance,remaining)
+  }
+  function play() {
+    drawRankScene(index ? playlist[index-1] : from,playlist[index],mode!=='promotion')
+    txt('scene-count',(index+1)+' / '+playlist.length)
+    next.textContent = index===playlist.length-1?'Finalizar':'Próxima'
+    if (!scene.open) scene.showModal()
+    else for (const animation of scene.getAnimations({subtree:true})) animation.currentTime = 0
+    remaining = 3800
+    resume()
+  }
+  function advance() {
+    clearTimeout(rankTimer)
+    if (!scene.open) return
+    if (++index === playlist.length) scene.close()
+    else play()
+  }
+  next.onclick = advance
+  pause.onclick = () => {
+    if (scene.classList.contains('paused')) return resume()
+    clearTimeout(rankTimer)
+    remaining = Math.max(0,remaining-(performance.now()-started))
+    scene.classList.add('paused')
+    pause.textContent = 'Continuar'
+  }
+  scene.onclose = () => {
+    if (scene.open) return
+    clearTimeout(rankTimer)
+    art.replaceChildren()
+    scene.classList.remove('paused')
+  }
+  play()
+}
+function drawRankScene(from, rank, replay) {
+  const scene = $('rank-up'), art = $('rise-art')
   scene.dataset.palette = rank.uiPalette
   const compact = matchMedia('(max-width:760px),(max-aspect-ratio:9/10)').matches
   const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
@@ -96,13 +141,6 @@ function showRankScene(from, rank, replay=false) {
       spark.style.animationDelay = (0.55+n%11*.14)+'s'
       art.append(spark)
     }
-  }
-  scene.showModal()
-  rankTimer = setTimeout(()=>scene.close(),3800)
-  scene.onclose = () => {
-    if (scene.open) return
-    clearTimeout(rankTimer)
-    art.replaceChildren()
   }
 }
 let celebrationTimer
@@ -169,6 +207,8 @@ function progress() {
   txt('cycle','Ciclo inicial · '+cycle+' de 12 missões'+title)
   const unlocked = ranks.indexOf(rank)
   $('replay-hint').hidden = unlocked > 0
+  $('play-all').hidden = unlocked < 1
+  txt('scene-total',unlocked+(unlocked===1?' cena':' cenas'))
   $('ranks').innerHTML = ranks.map((r,i) => {
     const replay = i>0 && i<=unlocked ? `<button data-replay="${r.id}" aria-haspopup="dialog" aria-label="Rever evolução para o rank ${r.rank}">
       <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3 17 10 6 17Z"/></svg>Rever</button>` : ''
@@ -787,13 +827,18 @@ function bind() {
   }
   $('undo').onclick = () => toggle(byId([...done].at(-1)))
   toast.querySelector('.x').onclick = () => toast.hidden = true
+  $('play-all').onclick = () => {
+    if (ranks.indexOf(state.rank)<1) return
+    $('play-all').focus({preventScroll:true})
+    showRankScene(ranks[0],ranks[1],'sequence')
+  }
   $('ranks').onclick = e => {
     const button = e.target.closest('[data-replay]')
     if (!button) return
     const index = ranks.findIndex(r=>r.id===button.dataset.replay)
     if (index<1 || index>ranks.indexOf(state.rank)) return
     button.focus({preventScroll:true})
-    showRankScene(ranks[index-1],ranks[index],true)
+    showRankScene(ranks[index-1],ranks[index],'replay')
   }
   all('[data-open]').forEach(b => b.onclick = () => {
     b.focus({preventScroll:true})
