@@ -129,15 +129,26 @@ function showRankScene(from, rank, mode='promotion') {
       updateHints()
     }
   }
-  $('hint-reset').onclick = () => {
+  const confirmation = $('hint-confirm')
+  function showConfirmation(open,focus=true) {
+    $('hint-settings').hidden = open
+    confirmation.hidden = !open
+    if (focus) $(open ? 'hint-cancel' : 'hint-reset').focus()
+  }
+  $('hint-reset').onclick = () => showConfirmation(true)
+  $('hint-cancel').onclick = () => showConfirmation(false)
+  $('hint-accept').onclick = () => {
+    if (options.hidden || confirmation.hidden) return
     const saved = hintModes.map(mode=>setHint(mode,true))
     renderToggle()
     updateHints()
+    showConfirmation(false)
     txt('hint-feedback',saved.every(Boolean) ? 'Todas as dicas estão ativas.' : 'Dicas ativadas só nesta sessão.')
   }
   function closeOptions(restoreFocus=true) {
     if (options.hidden) return
     options.hidden = true
+    showConfirmation(false,false)
     toggleHints.setAttribute('aria-expanded','false')
     if (resumeAfterOptions && scene.open) resume()
     if (restoreFocus && scene.open) toggleHints.focus({preventScroll:true})
@@ -406,7 +417,9 @@ function showRankScene(from, rank, mode='promotion') {
     if (!options.hidden) {
       if (event.key==='Escape') {
         event.preventDefault()
-        closeOptions()
+        if (event.repeat) return
+        if (!confirmation.hidden) showConfirmation(false)
+        else closeOptions()
       }
       return
     }

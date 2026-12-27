@@ -223,14 +223,22 @@
 <button class="x" autofocus aria-keyshortcuts="Escape"><span id="scene-exit">Pular</span><kbd aria-hidden="true">Esc</kbd><svg aria-hidden="true"><use href="#arrow"/></svg></button>
 <div id="hint-options" role="group" aria-labelledby="hint-title" hidden>
 <strong id="hint-title">Dicas das miniaturas</strong>
+<div id="hint-settings">
 <label>Teclado<input id="hint-keyboard" type="checkbox"></label>
 <label>Mouse<input id="hint-mouse" type="checkbox"></label>
 <label>Toque<input id="hint-touch" type="checkbox"></label>
-<button type="button" id="hint-reset">
+<button type="button" id="hint-reset" aria-controls="hint-confirm">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>
 Restaurar padrões</button>
 <div id="hint-feedback" role="status"></div>
 <button type="button" id="hint-done">Concluir</button>
+</div>
+<div id="hint-confirm" role="group" aria-labelledby="hint-question" aria-describedby="hint-effect" hidden>
+<strong id="hint-question">Restaurar padrões?</strong>
+<p id="hint-effect">As dicas de teclado, mouse e toque serão reativadas.</p>
+<button type="button" id="hint-cancel" aria-describedby="hint-question hint-effect">Cancelar</button>
+<button type="button" id="hint-accept">Restaurar</button>
+</div>
 </div>
 </dialog>
 </body></html>
