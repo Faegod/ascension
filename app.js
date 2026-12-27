@@ -80,12 +80,18 @@ function showRankScene(from, rank, mode='promotion') {
   const meter = $('scene-progress')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   meter.hidden = !sequence
-  const segments = sequence ? playlist.map(r => {
+  const segments = sequence ? playlist.map((r,i) => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.dataset.label = 'Rank '+r.rank
+    button.setAttribute('aria-label','Ir à cena '+(i+1)+' de '+playlist.length+' · Rank '+r.rank+' · '+r.title)
+    button.onclick = () => move(i-index)
     const part = document.createElement('span')
     part.setAttribute('role','progressbar')
     part.setAttribute('aria-label','Evolução para o rank '+r.rank)
     part.append(document.createElement('i'))
-    return part
+    button.append(part)
+    return button
   }) : []
   meter.replaceChildren(...segments)
   scene.classList.remove('paused')
@@ -95,7 +101,8 @@ function showRankScene(from, rank, mode='promotion') {
   scene.classList.toggle('swipeable',canSwipe)
   $('sequence-controls').hidden = !sequence
   txt('scene-exit',sequence?'Sair':'Pular')
-  function fill(part, fraction) {
+  function fill(button, fraction) {
+    const part = button.firstChild
     const percent = Math.floor(fraction*100)
     part.firstChild.style.transform = 'scaleX('+fraction+')'
     if (part.getAttribute('aria-valuenow')!==String(percent)) part.setAttribute('aria-valuenow',percent)
@@ -149,7 +156,7 @@ function showRankScene(from, rank, mode='promotion') {
   scene.onpointerdown = sequence ? e => {
     if (e.pointerType!=='touch') return
     touch = null
-    if (!e.isPrimary || e.target.closest('button,#sequence-controls')) return
+    if (!e.isPrimary || e.target.closest('button,#sequence-controls,#scene-progress')) return
     touch = {id:e.pointerId,x:e.clientX,y:e.clientY,start:e.timeStamp,moved:false}
   } : null
   scene.onpointermove = sequence ? e => {
@@ -183,6 +190,7 @@ function showRankScene(from, rank, mode='promotion') {
   scene.onkeydown = sequence ? event => {
     if (!scene.open || event.defaultPrevented || event.isComposing ||
         event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    if (event.key===' ' && meter.contains(event.target)) return
     const control = event.key==='ArrowLeft' ? prev :
       event.key==='ArrowRight' ? next : event.key===' ' ? pause : null
     if (!control) return

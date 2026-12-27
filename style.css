@@ -442,8 +442,17 @@ nav [data-open=reviews]{-webkit-tap-highlight-color:transparent}
 #rank-up[open]:has(#scene-progress:not([hidden])){animation:none}
 #rank-up[open]:has(#scene-progress:not([hidden])) :is(#rise-art,.rise-copy){animation:rank-scene 3.8s both}
 #rank-up.paused :is(#rise-art,.rise-copy){opacity:1!important}
-#scene-progress{position:absolute;inset:calc(max(12px,env(safe-area-inset-top)) + 54px) 4% auto;display:flex;gap:clamp(4px,.6vw,10px);pointer-events:none}
+#scene-progress{position:absolute;inset:calc(max(12px,env(safe-area-inset-top)) + 46px) 4% auto;display:flex}
+#scene-progress button{position:relative;flex:1;min-width:0;align-items:flex-start;padding:9px clamp(2px,.3vw,5px) 0;outline-offset:-2px}
 #scene-progress span{flex:1;height:4px;border-radius:4px;background:#425069cc;box-shadow:0 0 0 1px #05091488}
+#scene-progress button:after{position:absolute;top:19px;background:#07090fe6;color:var(--ice);font-size:.78rem;white-space:nowrap;padding:2px 8px;border-radius:4px}
+#scene-progress button:focus-visible:after{content:attr(data-label)}
+#scene-progress button:first-child:after{left:0}
+#scene-progress button:last-child:after{right:0}
+@media(hover:hover){
+ #scene-progress button:hover:after{content:attr(data-label)}
+ #scene-progress button:hover span{background:#7186a9}
+}
 #scene-progress i{display:block;height:100%;border-radius:inherit;background:var(--ice);transform-origin:left}
 #scene-progress [aria-current] i{background:linear-gradient(90deg,var(--glow),var(--ice));box-shadow:0 0 9px var(--glow)}
 #rank-up::backdrop{background:#07090f}
